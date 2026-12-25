@@ -1,0 +1,77 @@
+.intelligence .charts,
+.intelligence .bench {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.intelligence .bench {
+  grid-template-columns: repeat(3, 1fr);
+  margin-bottom: 18px;
+}
+.bench b {
+  display: block;
+  font-size: 24px;
+  color: #135e50;
+  margin: 8px 0;
+}
+.intelligence h2 {
+  margin-bottom: 12px;
+}
+.intelligence .line {
+  margin-bottom: 8px;
+}
+.intelligence h3 {
+  font-size: 14px;
+  margin: 20px 0 6px;
+}
+.intelligence section {
+  overflow-wrap: anywhere;
+}
+.allocationRow {
+  margin: 17px 0;
+  font-size: 14px;
+}
+.allocationRow > div:first-child,
+.gainRow,
+.fundLinks {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  justify-content: space-between;
+}
+.allocationRow .meter {
+  margin: 7px 0;
+}
+.gainRow {
+  padding: 8px 0;
+  font-size: 14px;
+  border-bottom: 1px solid #e4eeeb;
+  flex-wrap: wrap;
+}
+.gainRow b {
+  margin-left: auto;
+}
+.intelligence summary {
+  cursor: pointer;
+  padding: 14px 0;
+  border-bottom: 1px solid #dce9e4;
+}
+.fundLinks {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin-top: 12px;
+}
+.fundLinks a {
+  color: #126957;
+  padding: 8px;
+}
+@media (max-width: 800px) {
+  .intelligence .charts,
+  .intelligence .bench {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .bench > div {
+    padding: 12px 0;
+  }
+}

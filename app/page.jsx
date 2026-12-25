@@ -1,4 +1,6 @@
 "use client";
+import Insights from "./Insights";
+import { ChartColumn } from "lucide-react";
 import { groups, groupOf, holdingGroups } from "./groups.mjs";
 import { Gate } from "./Security";
 import Reports from "./Reports";
@@ -65,6 +67,7 @@ const nav = [
   "Dividends",
   "Planner",
   "Reports",
+  "Insights",
 ];
 const icons = [
   ChartPie,
@@ -75,6 +78,7 @@ const icons = [
   ChartNoAxesCombined,
   Target,
   FileText,
+  ChartColumn,
 ];
 const colors = [
   "#126957",
@@ -708,7 +712,9 @@ function Portfolio({ user }) {
             </section>
           </div>
         )}
-        {privacy ? null : page === 7 ? (
+        {privacy ? null : page === 8 ? (
+          <Insights rows={rows} data={data} cash={cash} />
+        ) : page === 7 ? (
           <Reports data={data} cash={cash} />
         ) : page === 6 ? (
           <Planner

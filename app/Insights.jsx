@@ -1,0 +1,311 @@
+import { useState, useEffect, useMemo } from "react";
+import { analyse, comparison } from "./insights.mjs";
+import { sources } from "./sources.mjs";
+import { windowed, ranges } from "./history.mjs";
+import { performance } from "./returns.mjs";
+import "./insights.css";
+
+const pct = (n) => (Number.isFinite(n) ? (n * 100).toFixed(2) + "%" : "—");
+function Bar({ label, detail, weight, flag }) {
+  return (
+    <div className="allocationRow">
+      <div>
+        <strong>{label}</strong>
+        <b>{pct(weight)}</b>
+      </div>
+      <div className="meter">
+        <div
+          style={{
+            width: pct(weight),
+            background: flag ? "#bc7624" : "#147964",
+          }}
+        />
+      </div>
+      {detail && <small>{detail}</small>}
+    </div>
+  );
+}
+function Benchmark({ data, markets }) {
+  const [range, setRange] = useState("All");
+  const points = windowed(data.history || [], range);
+  const rate = performance(points, data.trades)?.rate;
+  const results = comparison(points, data.trades, markets);
+  return (
+    <section>
+      <div className="line">
+        <h2>Benchmark returns · AUD</h2>
+        <label>
+          Period{" "}
+          <select value={range} onChange={(e) => setRange(e.target.value)}>
+            {ranges.map((r) => (
+              <option key={r}>{r}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {points.length < 2 ? (
+        <p>Choose a period with at least two portfolio snapshots.</p>
+      ) : (
+        <>
+          <div className="bench">
+            <div>
+              Portfolio<b>{pct(rate)}</b>
+              <small>
+                {points[0].date} – {points.at(-1).date}
+              </small>
+            </div>
+            {["S&P/ASX 200", "S&P 500"].map((name, i) => {
+              const match = results?.[i];
+              return (
+                <div key={name}>
+                  {name}
+                  <b>{pct(match?.rate)}</b>
+                  <small>
+                    {match
+                      ? match.start + " – " + match.end
+                      : "Two distinct closes unavailable"}
+                  </small>
+                  {match && Number.isFinite(rate) && (
+                    <small>
+                      Portfolio gap {((rate - match.rate) * 100).toFixed(2)} pp
+                    </small>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <small>
+            Modified Dietz portfolio return includes reinvested dividends. Yahoo
+            Finance price indices exclude dividends. US closes use the prior US
+            session and AUD/USD. Weekends and holidays use the last available
+            close within five days. Snapshot times can differ from market
+            closes.
+          </small>
+        </>
+      )}
+    </section>
+  );
+}
+export default function Insights({ rows, data, cash }) {
+  const [feed, setFeed] = useState(null);
+  const [attempt, retry] = useState(0);
+  const [limit, setLimit] = useState(25);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/insights", { signal: controller.signal })
+      .then((r) => {
+        if (!r.ok) throw Error();
+        return r.json();
+      })
+      .then(setFeed)
+      .catch(() => {
+        if (!controller.signal.aborted) setFeed(false);
+      });
+    return () => controller.abort();
+  }, [attempt]);
+  const { total, ranked, missing, companies, sectors, unknown, pairs, gains } =
+    useMemo(() => analyse(rows, feed?.funds || {}), [rows, feed]);
+  const top = ranked.slice(0, 3);
+  const funds = ranked.filter((a) => Object.hasOwn(sources, a.id));
+  const covered = companies.reduce((n, c) => n + c.value, 0);
+  const winners = gains.filter((x) => x.gain > 0).slice(0, 3);
+  const losers = gains
+    .filter((x) => x.gain < 0)
+    .reverse()
+    .slice(0, 3);
+  return (
+    <div className="intelligence">
+      {missing.length > 0 && (
+        <p className="notice">
+          Partial valuation · Excluding unpriced holdings{" "}
+          {missing.map((a) => a.id).join(", ")}. Weights use priced holdings
+          only.
+        </p>
+      )}
+      {feed === null ? (
+        <p role="status">Loading fund holdings and index prices…</p>
+      ) : !feed ? (
+        <p>
+          Market data unavailable.{" "}
+          <button
+            onClick={() => {
+              setFeed(null);
+              retry(attempt + 1);
+            }}
+          >
+            Retry
+          </button>
+        </p>
+      ) : feed.fallback.length > 0 ? (
+        <p className="notice">
+          Using saved data for {feed.fallback.join(", ")}. Check dates below.
+        </p>
+      ) : null}
+      {total > 0 ? (
+        <>
+          <div className="charts">
+            <section>
+              <div className="line">
+                <h2>Concentration</h2>
+                <label>
+                  Highlight at{" "}
+                  <select
+                    value={limit}
+                    onChange={(e) => setLimit(+e.target.value)}
+                  >
+                    {[5, 10, 15, 20, 25, 30, 40, 50].map((v) => (
+                      <option value={v} key={v}>
+                        {v}%
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <p>
+                Top {top.length} ·{" "}
+                <b>{pct(top.reduce((n, x) => n + x.value, 0) / total)}</b> of
+                priced value
+              </p>
+              {ranked
+                .filter((a, i) => i < 3 || (100 * a.value) / total >= limit)
+                .map((a) => (
+                  <Bar
+                    key={a.id}
+                    label={a.id}
+                    weight={a.value / total}
+                    flag={(100 * a.value) / total >= limit}
+                    detail={
+                      (100 * a.value) / total >= limit
+                        ? "At or above review level"
+                        : null
+                    }
+                  />
+                ))}
+              <small>
+                Review level applies to individual holdings. It is an adjustable
+                guide.
+              </small>
+            </section>
+            <section>
+              <h2>Best and worst performers</h2>
+              <small>
+                Ranked by unrealised dollar gain on open positions with known
+                cost. Percentages show return on cost.
+              </small>
+              {[winners, losers].map((group, i) => (
+                <div key={i}>
+                  <h3>{i ? "Largest losses" : "Largest gains"}</h3>
+                  {!group.length && <small>None recorded</small>}
+                  {group.map((a) => (
+                    <div className="gainRow" key={a.id}>
+                      <strong>{a.id}</strong>
+                      <b className={i ? "down" : "up"}>{cash(a.gain)}</b>
+                      <span>{pct(a.cost ? a.gain / a.cost : null)}</span>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </section>
+          </div>
+          {feed && (
+            <>
+              <section>
+                <h2>ETF overlap</h2>
+                <small>
+                  Sum of the smaller company weights in each fund pair. Expand a
+                  pair to see up to ten shared companies. Estimates use matched
+                  equities only. Cross-listings and different share classes may
+                  be missed.
+                </small>
+                {pairs.length === 0 && (
+                  <p>Requires two supported ETFs with positive balances.</p>
+                )}
+                {pairs.map((pair) => (
+                  <details key={pair.name}>
+                    <summary>
+                      {pair.name} · {pair.matches.length} shared ·{" "}
+                      <b>{pct(pair.value)}</b>
+                    </summary>
+                    {pair.matches.slice(0, 10).map((m, i) => (
+                      <div key={i} className="gainRow">
+                        <span>{m.name}</span>
+                        <b>{pct(m.value)}</b>
+                      </div>
+                    ))}
+                    {!pair.matches.length && (
+                      <small>No common issuers matched.</small>
+                    )}
+                  </details>
+                ))}
+                <p>
+                  Company coverage <b>{pct(covered / total)}</b> of priced value
+                  · Metals, cash inside funds and unmatched balances are
+                  excluded from company rankings.
+                </p>
+                {unknown.length > 0 && (
+                  <p>Holdings without a breakdown · {unknown.join(", ")}</p>
+                )}
+                <small>
+                  Issuer snapshots · IVV uses its US underlying fund. Betashares
+                  and iShares holdings refresh every six hours when available.
+                </small>
+                <div className="fundLinks">
+                  {funds.map((a) => (
+                    <a
+                      href={sources[a.id]}
+                      key={a.id}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {a.id} · {feed.funds[a.id].date}
+                    </a>
+                  ))}
+                </div>
+              </section>
+              <div className="charts">
+                <section>
+                  <h2>Top 10 underlying companies</h2>
+                  <small>
+                    Estimated exposure across direct shares and funds, as a
+                    share of priced value.
+                  </small>
+                  {!companies.length && <p>No covered equities.</p>}
+                  {companies.slice(0, 10).map((c) => (
+                    <Bar
+                      key={c.key}
+                      label={c.name}
+                      detail={cash(c.value) + " · " + [...c.via].join(" + ")}
+                      weight={c.value / total}
+                    />
+                  ))}
+                </section>
+                <section>
+                  <h2>Sector allocation</h2>
+                  <small>
+                    Uses issuer classifications. Missing sectors use matching
+                    securities where available. Unclassified includes residual
+                    fund weights.
+                  </small>
+                  {sectors.map((s) => (
+                    <Bar
+                      key={s.name}
+                      label={s.name}
+                      weight={s.value / total}
+                      flag={s.name === "Unclassified"}
+                    />
+                  ))}
+                </section>
+              </div>
+            </>
+          )}
+        </>
+      ) : (
+        <section>
+          Add a holding with a current price to see allocation and gain
+          analysis.
+        </section>
+      )}
+      <Benchmark data={data} markets={feed?.markets} />
+    </div>
+  );
+}
