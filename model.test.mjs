@@ -32,8 +32,19 @@ test("brokerage, average cost, full exit and overselling", () => {
   assert.equal(run(6).value, 0);
   assert.throws(() => run(7));
 });
-test("zero workbook average is an unknown opening cost", async () => {
- const {workbook}=await import("./app/model.mjs")
- const d=await workbook(null,async (_, {sheet})=>sheet==="Holdings"?[[],[],[],[],["TEST","Demo","ETF",50,5,0,0,5,10,0]]:[])
- assert.equal(positions(d)[0].gain,null)
-})
+test("explicit zero is a known opening cost", async () => {
+  const { workbook } = await import("./app/model.mjs");
+  const d = await workbook(null, async (_, { sheet }) =>
+    sheet === "Holdings"
+      ? [[], [], [], [], ["TEST", "Demo", "ETF", 50, 5, 0, 0, 5, 10, 0]]
+      : [],
+  );
+  assert.equal(positions(d)[0].gain, 50);
+});
+test("blank workbook cost stays unknown", async () => {
+  const { workbook } = await import("./app/model.mjs");
+  const d = await workbook(null, async (_, { sheet }) =>
+    sheet === "Holdings" ? [[], [], [], [], ["TEST","Demo","ETF",50,5,0,0,5,10,null]] : []
+  );
+  assert.equal(positions(d)[0].gain, null);
+});

@@ -65,8 +65,18 @@ function Field({
   );
 }
 export default function Home() {
+  const [user, login] = useState(null);
+  useEffect(() => {
+    if (!db) return;
+    const { data } = db.auth.onAuthStateChange((_, s) =>
+      login(s?.user?.id || null),
+    );
+    return () => data.subscription.unsubscribe();
+  }, []);
+  return <Portfolio key={user || "guest"} user={user} />;
+}
+function Portfolio({ user }) {
   const [data, set] = useState(empty),
-    [user, login] = useState(null),
     [ready, start] = useState(false),
     [page, go] = useState(0),
     [edit, open] = useState(null),
@@ -87,11 +97,22 @@ export default function Home() {
       }
       return;
     }
-    const { data: auth } = db.auth.onAuthStateChange((_, s) =>
-      login(s?.user?.id || null),
-    );
-    return () => auth.subscription.unsubscribe();
   }, []);
+  const opened = useRef(false);
+  useEffect(() => {
+    if (ready && user && data.assets.length && !opened.current) {
+      opened.current = true;
+      refresh(true);
+    }
+  }, [ready, user]);
+  useEffect(() => {
+    if (!ready || !msg) return;
+    const timer = setTimeout(
+      () => say(""),
+      /unavailable|failed/i.test(msg) ? 10000 : 3500,
+    );
+    return () => clearTimeout(timer);
+  }, [ready, msg]);
   useEffect(() => {
     if (user)
       db.from("portfolios")
@@ -149,21 +170,40 @@ export default function Home() {
       alert("Import failed. " + e.message);
     }
   }
-  async function refresh() {
+  async function refresh(auto = false) {
+    if (!db || !user) return say("Sign in to refresh prices.");
     wait(true);
+    say("");
     try {
-      const q = await (
-        await fetch("/api/quotes?ids=" + data.assets.map((a) => a.id).join(","))
-      ).json();
-      const missed = data.assets.filter((a) => !q[a.id]).map((a) => a.id);
-      await save(
-        { ...data, assets: data.assets.map((a) => ({ ...a, ...q[a.id] })) },
-        missed.length
-          ? "Kept previous prices for " +
-              missed.join(", ") +
-              ". Quotes unavailable."
-          : "Prices refreshed. Quotes may be delayed.",
+      const {
+        data: { session },
+      } = await db.auth.getSession();
+      if (session?.user.id !== user) throw Error();
+      const res = await fetch(
+        "/api/quotes?ids=" + data.assets.map((a) => a.id).join(","),
+        {
+          headers: { Authorization: "Bearer " + session.access_token },
+          cache: "no-store",
+          signal: AbortSignal.timeout(15000),
+        },
       );
+      if (!res.ok) throw Error();
+      const q = await res.json();
+      const missed = data.assets.filter((a) => !q[a.id]).map((a) => a.id);
+      const updated = {
+        ...data,
+        assets: data.assets.map((a) => ({ ...a, ...q[a.id] })),
+      };
+      const note = missed.length
+        ? "Quotes unavailable for " +
+          missed.join(", ") +
+          ". Kept previous prices."
+        : "Prices refreshed. Quotes may be delayed.";
+      // Opening another tab must never overwrite saved trades.
+      if (auto) {
+        set(updated);
+        say(note);
+      } else await save(updated, note);
     } catch {
       say("Refresh failed. Previous prices retained.");
     } finally {
@@ -219,27 +259,48 @@ export default function Home() {
     .join(",");
   if (!ready)
     return (
-      <main>
+      <main className="welcome">
         <section>
-          <h2>Control Money</h2>
+          <strong>
+            <ChartNoAxesCombined /> Control Money
+          </strong>
+          {db && !user && (
+            <>
+              <h1>Welcome back</h1>
+              <div>
+                Enter your invited email address to receive a secure sign-in
+                link.
+              </div>
+            </>
+          )}
           {db && !user ? (
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
-                const { error } = await db.auth.signInWithOtp({
-                  email: e.target.email.value,
-                  options: { shouldCreateUser: false },
-                });
-                say(error?.message || "Check your email for a sign-in link.");
+                wait(true);
+                say("");
+                try {
+                  const { error } = await db.auth.signInWithOtp({
+                    email: e.target.email.value,
+                    options: { shouldCreateUser: false },
+                  });
+                  say(error?.message || "Check your email for a sign-in link.");
+                } catch {
+                  say("Unable to send link. Please try again.");
+                } finally {
+                  wait(false);
+                }
               }}
             >
               <Field type="email" label="Email" name="email" />
-              <button>Send sign-in link</button>
+              <button className="primary" disabled={busy}>
+                {busy ? "Sending…" : "Send sign-in link"}
+              </button>
             </form>
           ) : (
             "Loading portfolio…"
           )}
-          {msg}
+          <div role="status">{msg}</div>
         </section>
       </main>
     );
@@ -303,7 +364,7 @@ export default function Home() {
               <Download />
               Backup
             </a>
-            <button disabled={busy || !rows.length} onClick={refresh}>
+            <button disabled={busy || !rows.length} onClick={() => refresh()}>
               <RefreshCw />
               {busy ? "Working…" : "Refresh"}
             </button>
@@ -323,13 +384,16 @@ export default function Home() {
             </button>
           </div>
         </div>
-        {msg && <p>{msg}</p>}
-        {!!missing.length && (
-          <p>
-            Check cost or price for {missing.join(", ")}. Cost and returns cover
-            fully priced holdings with known cost only. Unpriced assets are
-            excluded from value.
+        {msg && (
+          <p className="notice" role="status">
+            {msg}
+            <button aria-label="Dismiss" onClick={() => say("")}>
+              <X />
+            </button>
           </p>
+        )}
+        {!!missing.length && (
+          <small>Partial totals · Check highlighted fields in Holdings.</small>
         )}
         {!rows.length && (
           <section>
@@ -344,7 +408,10 @@ export default function Home() {
             {[
               ["Portfolio value", cash(value)],
               ["Known cost", cash(cost)],
-              ["Unrealised gain", cost ? cash(gain) : "—"],
+              [
+                "Unrealised gain",
+                rows.some((a) => a.units && a.gain != null) ? cash(gain) : "—",
+              ],
               ["Return on cost", cost ? pct(gain / cost) : "—"],
             ].map(([k, v], i) => (
               <section key={k}>
@@ -488,6 +555,47 @@ export default function Home() {
                     <td>
                       <strong>{a.id}</strong>
                       <small>{a.name}</small>
+                      {a.type === "Employee Shares" && (
+                        <small>Employee Shares</small>
+                      )}
+                      {a.units > 0 && a.value == null && (
+                        <small className="down">Price missing</small>
+                      )}
+                      {a.units > 0 && a.cost == null && (
+                        <>
+                          <small className="down">Opening cost missing</small>
+                          {a.type !== "Metal" && (
+                            <button
+                              disabled={busy}
+                              className="award"
+                              onClick={() =>
+                                confirm(
+                                  "Record " +
+                                    a.id +
+                                    " as employee shares with A$0 opening cost?",
+                                ) &&
+                                save(
+                                  {
+                                    ...data,
+                                    assets: data.assets.map((x) =>
+                                      x.id === a.id
+                                        ? {
+                                            ...x,
+                                            type: "Employee Shares",
+                                            cost: 0,
+                                          }
+                                        : x,
+                                    ),
+                                  },
+                                  "Employee shares saved.",
+                                )
+                              }
+                            >
+                              Set A$0 employee cost
+                            </button>
+                          )}
+                        </>
+                      )}
                     </td>
                     {page === 3 ? (
                       regions
@@ -614,7 +722,7 @@ export default function Home() {
                   <label>
                     Asset type
                     <select name="type" defaultValue={edit.type}>
-                      {["ETF", "Share", "Metal"].map((x) => (
+                      {["ETF", "Share", "Employee Shares", "Metal"].map((x) => (
                         <option key={x}>{x}</option>
                       ))}
                     </select>
@@ -625,7 +733,7 @@ export default function Home() {
                     value={edit.units}
                   />
                   <Field
-                    label="Total opening cost (optional)"
+                    label="Opening cost (0 if free, blank if unknown)"
                     name="cost"
                     value={edit.cost}
                     optional

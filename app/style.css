@@ -326,3 +326,62 @@ input[hidden] {
     font-size: 25px;
   }
 }
+.welcome {
+  margin: 0;
+  width: 100%;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse at top right, #246b59, transparent 60%), #0c302e;
+  padding: 18px;
+}
+.welcome section {
+  max-width: 425px;
+  padding: clamp(22px, 5vw, 42px);
+  line-height: 1.6;
+  color: #516965;
+  box-shadow: 0 24px 70px #001e1e55;
+}
+.welcome strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #146854;
+  font-size: 18px;
+}
+.welcome svg {
+  width: 30px;
+  height: 30px;
+}
+.welcome h1 {
+  margin: 32px 0 6px;
+  color: #133733;
+}
+.welcome form {
+  display: grid;
+  grid-template-columns: 1fr;
+  margin: 25px 0 10px;
+}
+.welcome input,
+.welcome button {
+  padding: 15px;
+  font-size: 16px;
+}
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.notice button {
+  background: transparent;
+  border: 0;
+  padding: 4px;
+}
+td .award {
+  color: #106655;
+  background: #edf7f1;
+  font-size: 12px;
+  margin-top: 5px;
+}

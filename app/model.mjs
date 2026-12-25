@@ -98,7 +98,7 @@ export async function workbook(file, read) {
         name: r[1],
         type: r[2],
         units,
-        cost: r[15] || (r[9] > 0 ? r[9] * units : null),
+        cost: r[15] ?? (r[9] != null ? r[9] * units : null),
         price: r[8] || (units && r[3] ? r[3] / units : null),
         source: r[8] ? "Workbook" : "Saved estimate",
         weights: regions
