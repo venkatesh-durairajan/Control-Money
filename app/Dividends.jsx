@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { estimate } from "./estimates.mjs";
+import { readStatement } from "./statement.mjs";
+import { useEffect, useState, useRef } from "react";
 import { day } from "./history.mjs";
 import { sum } from "./model.mjs";
 export default function Dividends({ data, save, cash, busy, db, Field }) {
@@ -74,40 +76,118 @@ export default function Dividends({ data, save, cash, busy, db, Field }) {
     )
       edit(null);
   }
-  const pending = feed?.items.filter(
-    (e) => !ledger.some((t) => t.id === e.id && t.ex === e.ex),
-  );
+  const pdfInput = useRef(null);
+  const [reading, read] = useState(false);
+  async function upload(event) {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    read(true);
+    try {
+      edit({ ...(await readStatement(file, ids)), pdf: true });
+    } catch {
+      alert(
+        "Could not identify fields. Use one unlocked text PDF under 12 MB and up to 12 pages, or record the statement manually.",
+      );
+    } finally {
+      read(false);
+    }
+  }
+  const stats = estimate(data, feed, today, start);
+  const pending =
+    stats?.items.filter(
+      (e) => !ledger.some((t) => t.id === e.id && t.ex === e.ex),
+    ) || [];
   return (
     <>
       <div className="line">
         <h2>
-          Dividend reinvestment · FY {start}–{start + 1}
+          Estimated dividends · FY {start}–{start + 1}
         </h2>
-        <button
-          disabled={!ids.length || busy}
-          className="primary"
-          onClick={() => edit({})}
-        >
-          Record statement
-        </button>
+        <div className="actions">
+          <input
+            ref={pdfInput}
+            type="file"
+            hidden
+            accept="application/pdf,.pdf"
+            onChange={upload}
+          />
+          <button
+            disabled={!ids.length || busy || reading}
+            onClick={() => pdfInput.current.click()}
+          >
+            {reading ? "Reading…" : "Import DRP PDF"}
+          </button>
+          <button
+            disabled={!ids.length || busy || reading}
+            className="primary"
+            onClick={() => edit({})}
+          >
+            Record statement
+          </button>
+        </div>
       </div>
       <div className="metrics">
         {[
-          ["Confirmed income", sum(fy.map((t) => t.amount))],
-          ["Reinvested", sum(fy.map((t) => t.units * t.price))],
-          ["Franking credits", sum(fy.map((t) => t.credit))],
+          ["Past 12 months", cash(stats?.annual)],
+          ["FY to date", cash(stats?.fy)],
           [
-            "Monthly average · FY to date",
-            sum(fy.map((t) => t.amount)) /
-              (((Number(today.slice(5, 7)) + 5) % 12) + 1),
+            "Monthly average · 12 months",
+            cash(stats ? stats.annual / 12 : null),
           ],
-        ].map(([k, v]) => (
-          <section key={k}>
-            {k}
-            <b>{cash(v)}</b>
+          [
+            "Trailing equity yield",
+            stats?.yield == null ? "—" : (stats.yield * 100).toFixed(2) + "%",
+          ],
+        ].map(([name, v]) => (
+          <section key={name}>
+            {name}
+            <b>{v}</b>
           </section>
         ))}
       </div>
+      <div style={{ marginBottom: 24 }}>
+        {stats?.missing.length > 0 && (
+          <strong>
+            Partial estimates · missing {stats.missing.join(", ")}
+          </strong>
+        )}
+        <small>
+          {!stats
+            ? feed || !db || !ids.length
+              ? "Estimates unavailable. "
+              : "Checking Yahoo Finance… "
+            : ""}
+          Estimates use units held before each ex-date, assuming opening units
+          were held throughout. Yield uses current equity units and prices.
+          Estimates can overlap confirmed statements. Do not add the two
+          totals.
+        </small>
+      </div>
+      <h2>
+        Confirmed reinvestments · FY {start}–{start + 1}
+      </h2>
+      {fy.length > 0 && (
+        <>
+          <div className="metrics">
+            {[
+              ["Confirmed income", sum(fy.map((t) => t.amount))],
+              ["Reinvested", sum(fy.map((t) => t.units * t.price))],
+              ["Franking credits", sum(fy.map((t) => t.credit))],
+              [
+                "Monthly average · FY to date",
+                sum(fy.map((t) => t.amount)) /
+                  (((Number(today.slice(5, 7)) + 5) % 12) + 1),
+              ],
+            ].map(([k, v]) => (
+              <section key={k}>
+                {k}
+                <b>{cash(v)}</b>
+              </section>
+            ))}
+          </div>
+        </>
+      )}
       <section className="table">
         <h2>Confirmed statements</h2>
         {!ledger.length ? (
@@ -201,6 +281,8 @@ export default function Dividends({ data, save, cash, busy, db, Field }) {
                     <th>Investment</th>
                     <th>Ex-date</th>
                     <th>AUD per unit</th>
+                    <th>Est. units</th>
+                    <th>Est. income</th>
                     <th />
                   </tr>
                 </thead>
@@ -210,8 +292,16 @@ export default function Dividends({ data, save, cash, busy, db, Field }) {
                       <td>{e.id}</td>
                       <td>{e.ex}</td>
                       <td>{e.rate}</td>
+                      <td>{+e.units.toFixed(8)}</td>
+                      <td>{cash(e.amount)}</td>
                       <td>
-                        <button onClick={() => edit(e)}>Review</button>
+                        <button
+                          onClick={() =>
+                            edit({ id: e.id, ex: e.ex, estimate: e.amount })
+                          }
+                        >
+                          Review
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -227,10 +317,25 @@ export default function Dividends({ data, save, cash, busy, db, Field }) {
         <div className="overlay">
           <section>
             <h2>Record DRP statement</h2>
+            {entry.pdf && (
+              <p>
+                Review every extracted field against your statement. Fill any
+                blanks. The PDF stays on this device.
+              </p>
+            )}
+            {entry.estimate != null && (
+              <p>
+                Estimated income {cash(entry.estimate)}. Check the amount
+                against your statement before confirming.
+              </p>
+            )}
             <form onSubmit={submit}>
               <label>
                 Investment
-                <select name="id" defaultValue={entry.id}>
+                <select required name="id" defaultValue={entry.id || ""}>
+                  <option disabled value="">
+                    Select investment
+                  </option>
                   {ids.map((id) => (
                     <option key={id}>{id}</option>
                   ))}
@@ -247,20 +352,33 @@ export default function Dividends({ data, save, cash, busy, db, Field }) {
                 type="date"
                 label="Payment / issue date"
                 name="date"
+                value={entry.date}
                 max={today}
               />
               <Field
                 label="Dividend before credits (AUD)"
                 name="amount"
+                value={
+                  entry.amount ??
+                  (entry.estimate > 0 ? entry.estimate.toFixed(2) : "")
+                }
                 min="0.01"
               />
-              <Field label="Units allocated" name="units" />
-              <Field label="DRP issue price (0 if no units)" name="price" />
-              <Field label="Franking credit (AUD)" name="credit" value={0} />
+              <Field label="Units allocated" name="units" value={entry.units} />
+              <Field
+                label="DRP issue price (0 if no units)"
+                name="price"
+                value={entry.price}
+              />
+              <Field
+                label="Franking credit (AUD)"
+                name="credit"
+                value={entry.credit ?? (entry.pdf ? "" : 0)}
+              />
               <Field
                 label="Closing DRP balance (AUD)"
                 name="balance"
-                value={0}
+                value={entry.balance ?? (entry.pdf ? "" : 0)}
               />
               <label style={{ gridColumn: "1/-1" }}>
                 Are these units already counted?
