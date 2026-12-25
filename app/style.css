@@ -613,4 +613,3 @@ nav {overflow-x:auto}
  .report .table {overflow:visible}
  .report th,.report td {padding:5px}
 }
-@media print { .settings {display:none!important} }

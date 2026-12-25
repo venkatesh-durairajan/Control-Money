@@ -49,6 +49,4 @@ Overview shows Modified Dietz returns between available closing snapshots. Recor
 
 Reports exports Excel or prints to PDF. Australian financial years are optional for tax estimates. The FIFO estimate assumes a resident individual, no outside gains or losses and no cost-base adjustments. Opening lots lack acquisition dates. Confirm actual tax lots with an adviser. Calendar entries are manually entered expectations.
 
-## Optional authenticator
-
-Apply mfa.sql once in Supabase SQL Editor before enabling two-step login in Reports → Account security. This adds a restrictive policy alongside the existing owner policy. Keep a secure backup of the authenticator. An administrator must verify identity and remove the factor in Supabase if the device is lost.
+Sign in with your email and password. Existing accounts with a verified authenticator still use their code. New authenticator enrolment is unavailable.

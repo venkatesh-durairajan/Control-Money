@@ -1,5 +1,5 @@
 "use client";
-import { Gate, Security } from "./Security";
+import { Gate } from "./Security";
 import Reports from "./Reports";
 import { FileText } from "lucide-react";
 import Planner from "./Planner";
@@ -618,14 +618,7 @@ function Portfolio({ user }) {
           </div>
         )}
         {page === 7 ? (
-          <>
-            <Reports data={data} cash={cash} />
-            {user && (
-              <section className="settings">
-                <Security auth={db.auth} />
-              </section>
-            )}
-          </>
+          <Reports data={data} cash={cash} />
         ) : page === 6 ? (
           <Planner
             key={JSON.stringify(data.plan?.mix)}
