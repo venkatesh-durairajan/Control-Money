@@ -1,4 +1,5 @@
 "use client";
+import Dividends from "./Dividends";
 import { useState, useEffect, useRef } from "react";
 import {
   ChartPie,
@@ -23,8 +24,22 @@ const db = url
   ? createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
   : null;
 const empty = { assets: [], trades: [] };
-const nav = ["Overview", "Holdings", "Transactions", "Exposure", "Metals"];
-const icons = [ChartPie, Layers, ArrowLeftRight, Globe, Diamond];
+const nav = [
+  "Overview",
+  "Holdings",
+  "Transactions",
+  "Exposure",
+  "Metals",
+  "Dividends",
+];
+const icons = [
+  ChartPie,
+  Layers,
+  ArrowLeftRight,
+  Globe,
+  Diamond,
+  ChartNoAxesCombined,
+];
 const colors = [
   "#126957",
   "#68bb99",
@@ -140,6 +155,7 @@ function Portfolio({ user }) {
       set(d);
       open(null);
       say(note);
+      return true;
     } catch (e) {
       alert(e.message);
     } finally {
@@ -489,199 +505,213 @@ function Portfolio({ user }) {
             </section>
           </div>
         )}
-        <section className="table">
-          <h2>
-            {page === 2
-              ? "Trade history"
-              : page === 4
-                ? "Depository metals · " +
-                  cash(sum(list.map((a) => a.value || 0)))
-                : page === 3
-                  ? "Regional weights (%)"
-                  : "All holdings"}
-          </h2>
-          {page === 2 ? (
-            <table>
-              <thead>
-                <tr>
-                  {[
-                    "Date",
-                    "Ticker",
-                    "Action",
-                    "Units",
-                    "Price",
-                    "Fee",
-                    "Net cash",
-                    "Notes",
-                    "",
-                  ].map((n) => (
-                    <th key={n}>{n}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {data.trades.map((t, i) => (
-                  <tr key={i}>
-                    <td>{t.date}</td>
-                    <td>{t.id}</td>
-                    <td>{t.action}</td>
-                    <td>{t.units}</td>
-                    <td>{cash(t.price)}</td>
-                    <td>{cash(t.fee)}</td>
-                    <td>
-                      {cash(
-                        (t.action === "Buy" ? -1 : 1) * t.units * t.price -
-                          t.fee,
-                      )}
-                    </td>
-                    <td>{t.notes}</td>
-                    <td>
-                      <button
-                        disabled={busy}
-                        onClick={() =>
-                          confirm("Remove trade?") &&
-                          save({
-                            ...data,
-                            trades: data.trades.filter((x) => x !== t),
-                          })
-                        }
-                      >
-                        <Trash2 />
-                      </button>
-                    </td>
+        {page === 5 ? (
+          <Dividends {...{ data, save, cash, busy, db, Field }} />
+        ) : (
+          <section className="table">
+            <h2>
+              {page === 2
+                ? "Trade history"
+                : page === 4
+                  ? "Depository metals · " +
+                    cash(sum(list.map((a) => a.value || 0)))
+                  : page === 3
+                    ? "Regional weights (%)"
+                    : "All holdings"}
+            </h2>
+            {page === 2 ? (
+              <table>
+                <thead>
+                  <tr>
+                    {[
+                      "Date",
+                      "Ticker",
+                      "Action",
+                      "Units",
+                      "Price",
+                      "Fee",
+                      "Net cash",
+                      "Notes",
+                      "",
+                    ].map((n) => (
+                      <th key={n}>{n}</th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <table>
-              <thead>
-                <tr>
-                  {[
-                    "Investment",
-                    ...(page === 3
-                      ? regions.slice(0, 5)
-                      : [
-                          "Units",
-                          "Unit price",
-                          "Cost",
-                          "Value",
-                          "Gain",
-                          "Return",
-                          "Weight",
-                        ]),
-                    "",
-                  ].map((n) => (
-                    <th key={n}>{n}</th>
+                </thead>
+                <tbody>
+                  {data.trades.map((t, i) => (
+                    <tr key={i}>
+                      <td>{t.date}</td>
+                      <td>{t.id}</td>
+                      <td>{t.action}</td>
+                      <td>{t.units}</td>
+                      <td>{cash(t.price)}</td>
+                      <td>{cash(t.fee)}</td>
+                      <td>
+                        {cash(
+                          (t.action === "DRP"
+                            ? 0
+                            : t.action === "Buy"
+                              ? -1
+                              : 1) *
+                            t.units *
+                            t.price -
+                            t.fee,
+                        )}
+                      </td>
+                      <td>{t.notes}</td>
+                      <td>
+                        <button
+                          disabled={busy}
+                          onClick={() =>
+                            confirm("Remove trade?") &&
+                            save({
+                              ...data,
+                              trades: data.trades.filter((x) => x !== t),
+                            })
+                          }
+                        >
+                          <Trash2 />
+                        </button>
+                      </td>
+                    </tr>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((a) => (
-                  <tr key={a.id}>
-                    <td>
-                      <strong>{a.id}</strong>
-                      <small>{a.name}</small>
-                      {a.type === "Employee Shares" && (
-                        <small>Employee Shares</small>
-                      )}
-                      {a.units > 0 && a.value == null && (
-                        <small className="down">Price missing</small>
-                      )}
-                      {a.units > 0 && a.cost == null && (
+                </tbody>
+              </table>
+            ) : (
+              <table>
+                <thead>
+                  <tr>
+                    {[
+                      "Investment",
+                      ...(page === 3
+                        ? regions.slice(0, 5)
+                        : [
+                            "Units",
+                            "Unit price",
+                            "Cost",
+                            "Value",
+                            "Gain",
+                            "Return",
+                            "Weight",
+                          ]),
+                      "",
+                    ].map((n) => (
+                      <th key={n}>{n}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.map((a) => (
+                    <tr key={a.id}>
+                      <td>
+                        <strong>{a.id}</strong>
+                        <small>{a.name}</small>
+                        {a.type === "Employee Shares" && (
+                          <small>Employee Shares</small>
+                        )}
+                        {a.units > 0 && a.value == null && (
+                          <small className="down">Price missing</small>
+                        )}
+                        {a.units > 0 && a.cost == null && (
+                          <>
+                            <small className="down">Opening cost missing</small>
+                            {a.type !== "Metal" && (
+                              <button
+                                disabled={busy}
+                                className="award"
+                                onClick={() =>
+                                  confirm(
+                                    "Record " +
+                                      a.id +
+                                      " as employee shares with A$0 opening cost?",
+                                  ) &&
+                                  save(
+                                    {
+                                      ...data,
+                                      assets: data.assets.map((x) =>
+                                        x.id === a.id
+                                          ? {
+                                              ...x,
+                                              type: "Employee Shares",
+                                              cost: 0,
+                                            }
+                                          : x,
+                                      ),
+                                    },
+                                    "Employee shares saved.",
+                                  )
+                                }
+                              >
+                                Set A$0 employee cost
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </td>
+                      {page === 3 ? (
+                        regions
+                          .slice(0, 5)
+                          .map((k, i) => <td key={k}>{a.weights[i] ?? "—"}</td>)
+                      ) : (
                         <>
-                          <small className="down">Opening cost missing</small>
-                          {a.type !== "Metal" && (
-                            <button
-                              disabled={busy}
-                              className="award"
-                              onClick={() =>
-                                confirm(
-                                  "Record " +
-                                    a.id +
-                                    " as employee shares with A$0 opening cost?",
-                                ) &&
-                                save(
-                                  {
-                                    ...data,
-                                    assets: data.assets.map((x) =>
-                                      x.id === a.id
-                                        ? {
-                                            ...x,
-                                            type: "Employee Shares",
-                                            cost: 0,
-                                          }
-                                        : x,
-                                    ),
-                                  },
-                                  "Employee shares saved.",
-                                )
-                              }
-                            >
-                              Set A$0 employee cost
-                            </button>
-                          )}
+                          <td>
+                            {+a.units.toFixed(8)}
+                            {a.type === "Metal" ? " oz" : ""}
+                          </td>
+                          <td>
+                            {cash(a.price)}
+                            <small>{a.source}</small>
+                          </td>
+                          <td>{cash(a.cost)}</td>
+                          <td>
+                            <strong>{cash(a.value)}</strong>
+                          </td>
+                          <td className={tone(a.gain)}>{cash(a.gain)}</td>
+                          <td className={tone(a.gain)}>
+                            {a.cost && a.gain != null
+                              ? pct(a.gain / a.cost)
+                              : "—"}
+                          </td>
+                          <td>
+                            {a.value != null ? pct(a.value / value) : "—"}
+                          </td>
                         </>
                       )}
-                    </td>
-                    {page === 3 ? (
-                      regions
-                        .slice(0, 5)
-                        .map((k, i) => <td key={k}>{a.weights[i] ?? "—"}</td>)
-                    ) : (
-                      <>
-                        <td>
-                          {+a.units.toFixed(8)}
-                          {a.type === "Metal" ? " oz" : ""}
-                        </td>
-                        <td>
-                          {cash(a.price)}
-                          <small>{a.source}</small>
-                        </td>
-                        <td>{cash(a.cost)}</td>
-                        <td>
-                          <strong>{cash(a.value)}</strong>
-                        </td>
-                        <td className={tone(a.gain)}>{cash(a.gain)}</td>
-                        <td className={tone(a.gain)}>
-                          {a.cost && a.gain != null
-                            ? pct(a.gain / a.cost)
-                            : "—"}
-                        </td>
-                        <td>{a.value != null ? pct(a.value / value) : "—"}</td>
-                      </>
-                    )}
-                    <td>
-                      <button
-                        aria-label={"Edit " + a.id}
-                        onClick={() =>
-                          open(data.assets.find((x) => x.id === a.id))
-                        }
-                      >
-                        <Pencil />
-                      </button>
-                      <button
-                        aria-label={"Delete " + a.id}
-                        disabled={busy}
-                        onClick={() =>
-                          confirm(
-                            "Remove " + a.id + "? Remove linked trades first.",
-                          ) &&
-                          save({
-                            ...data,
-                            assets: data.assets.filter((x) => x.id !== a.id),
-                          })
-                        }
-                      >
-                        <Trash2 />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </section>
+                      <td>
+                        <button
+                          aria-label={"Edit " + a.id}
+                          onClick={() =>
+                            open(data.assets.find((x) => x.id === a.id))
+                          }
+                        >
+                          <Pencil />
+                        </button>
+                        <button
+                          aria-label={"Delete " + a.id}
+                          disabled={busy}
+                          onClick={() =>
+                            confirm(
+                              "Remove " +
+                                a.id +
+                                "? Remove linked trades first.",
+                            ) &&
+                            save({
+                              ...data,
+                              assets: data.assets.filter((x) => x.id !== a.id),
+                            })
+                          }
+                        >
+                          <Trash2 />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        )}
         <small>
           All amounts in AUD · Quotes may be delayed · Refresh requests ticker
           symbols only · Backups contain private data

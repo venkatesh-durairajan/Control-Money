@@ -25,16 +25,38 @@ export function positions({ assets, trades }) {
     keys.add(id);
     return { ...a };
   });
+  const seen = new Set();
   for (const t of [...trades].sort((a, b) => a.date.localeCompare(b.date))) {
     const a = rows.find((r) => r.id === t.id);
+    if (t.action === "DRP") {
+      const key = t.id + "/" + t.ex;
+      if (seen.has(key)) throw Error("This distribution is already recorded.");
+      seen.add(key);
+      if (
+        !a ||
+        a.type === "Metal" ||
+        !t.ex ||
+        !t.date ||
+        t.ex > t.date ||
+        !Number.isFinite(t.amount) ||
+        t.amount <= 0 ||
+        ![t.units, t.price, t.credit, t.balance].every(
+          (n) => Number.isFinite(n) && n >= 0,
+        ) ||
+        (t.units > 0 && !t.price) ||
+        t.fee !== 0
+      )
+        throw Error("Check the DRP statement amounts and dates.");
+      if (t.included || !t.units) continue;
+    }
     if (
       !a ||
-      !["Buy", "Sell"].includes(t.action) ||
+      !["Buy", "Sell", "DRP"].includes(t.action) ||
       !t.date ||
       !(t.units > 0 && t.price > 0 && t.fee >= 0)
     )
       throw Error("Invalid transaction or missing holding");
-    if (t.action === "Buy") {
+    if (t.action !== "Sell") {
       a.cost =
         a.units && a.cost == null
           ? null

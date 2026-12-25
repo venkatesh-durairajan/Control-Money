@@ -17,10 +17,14 @@ By default data stays in local storage for this browser and origin. Anyone using
 
 ## Accounting
 
-Import expects the original worksheet layout, opening quantities and purchase costs. Total opening cost overrides average unit cost. Explicit zero is valid, blank is unknown. For previously imported free awards use Set A$0 employee cost. This tracks cash paid, not tax basis. For a workbook with prior trades check opening balances and costs before using results. Saved holding values may be converted to estimated unit prices. Buy fees increase cost and sales reduce it proportionally. Returns cover unrealised gains only. Regions use editable percentage weights. The dashboard does not calculate tax, dividends or historical performance.
+Import expects the original worksheet layout, opening quantities and purchase costs. Total opening cost overrides average unit cost. Explicit zero is valid, blank is unknown. For previously imported free awards use Set A$0 employee cost. This tracks cash paid, not tax basis. For a workbook with prior trades check opening balances and costs before using results. Saved holding values may be converted to estimated unit prices. Buy fees increase cost and sales reduce it proportionally. Returns cover unrealised gains only. Regions use editable percentage weights. The dashboard does not calculate tax or time-weighted returns.
 
 ## Portfolio history
 
 Each complete sign-in refresh, manual refresh or valued edit can replace today's point in the private portfolio JSON. Snapshot dates and trade entry defaults follow Australia/Sydney. The chart connects available days and includes net purchases and sales in balance changes. It does not reconstruct past dates or calculate a time-weighted return. Quotes can be delayed, including cached metal prices. JSON backups include history. Workbook replacement resets it.
 
 For unattended snapshots, Vercel Cron calls /api/daily daily at 08:00 UTC (18:00 AEST / 19:00 AEDT, within the hour on Hobby). In production set CRON_SECRET to a password-manager-generated random 32-byte secret and check SUPABASE_SERVICE_ROLE_KEY is provided by the Supabase integration. Keep both server-only, never NEXT_PUBLIC. Redeploy and check the Vercel Cron logs after a run. The endpoint rejects missing authentication and skips portfolios with unavailable quotes or concurrent changes. Scheduled snapshots use the same quote limits as manual refresh (30 tickers per account). No schema migration is required.
+
+## Dividend reinvestment
+
+Opening Dividends requests the prior year of ASX distributions from Yahoo Finance where available. The feed is indicative only. Use the issuer statement to confirm the ex-date, payment or issue date, dividend, allocation, credits and remaining balance. Select income only for allocations already reflected in opening holdings. Otherwise units and issue cost are added through one DRP transaction with zero external cash flow. Removing that transaction removes the linked statement. The app uses one statement per ticker and ex-date. Earlier daily snapshots are not recalculated.

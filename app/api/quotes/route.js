@@ -1,3 +1,4 @@
+import { distributions } from "../../distributions.mjs";
 import { prices } from "../../market.mjs";
 import { createClient } from "@supabase/supabase-js";
 export async function GET(req) {
@@ -19,5 +20,10 @@ export async function GET(req) {
   ]
     .filter((x) => /^[A-Z0-9-]{1,14}$/.test(x))
     .slice(0, 30);
-  return Response.json(await prices(ids), { headers });
+  return Response.json(
+    new URL(req.url).searchParams.get("events") === "div"
+      ? await distributions(ids)
+      : await prices(ids),
+    { headers },
+  );
 }

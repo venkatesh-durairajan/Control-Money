@@ -32,7 +32,8 @@ export async function prices(ids) {
               ? "Metals.dev " + (json.timestamp || "")
               : "Yahoo " +
                 new Date(meta.regularMarketTime * 1000).toLocaleDateString(
-                  "en-AU", {timeZone:"Australia/Sydney"},
+                  "en-AU",
+                  { timeZone: "Australia/Sydney" },
                 ),
           };
       } catch {}
