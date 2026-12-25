@@ -593,3 +593,16 @@ nav {overflow-x:auto}
  .report .table {overflow:visible}
  .report th,.report td {padding:5px}
 }
+.holdingGroup th {
+  background: #e0f0ea;
+  color: #164d43;
+  font-size: 14px;
+  border-top: 4px solid white;
+}
+select.holdingChoice {
+  width: auto;
+  margin-top: 5px;
+  padding: 3px 6px;
+  color: #165443;
+  font-size: 12px;
+}

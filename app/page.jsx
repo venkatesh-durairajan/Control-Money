@@ -1,4 +1,5 @@
 "use client";
+import { groups, groupOf, holdingGroups } from "./groups.mjs";
 import { Gate } from "./Security";
 import Reports from "./Reports";
 import { FileText } from "lucide-react";
@@ -327,6 +328,7 @@ function Portfolio({ user }) {
         id: x.id.trim().toUpperCase().replace(/\.AX$/, ""),
         name: x.name,
         type: x.type,
+        group: x.group,
         units: +x.units,
         cost: x.cost === "" ? null : +x.cost,
         price: +x.price || null,
@@ -386,6 +388,15 @@ function Portfolio({ user }) {
     .filter((a) => a.units && a.gain == null)
     .map((a) => a.id);
   const list = page === 4 ? rows.filter((a) => a.type === "Metal") : rows;
+  const grouped = page === 0 || page === 1;
+  const sections = grouped
+    ? holdingGroups(list)
+    : [{ name: null, members: list }];
+  function moveHolding(id, group) {
+    const assets = data.assets.map((a) => (a.id === id ? { ...a, group } : a));
+    return save({ ...data, assets }, id + " moved to " + group + ".", false);
+  }
+
   const allocation = rows
     .filter((a) => a.value)
     .sort((a, b) => b.value - a.value);
@@ -720,118 +731,153 @@ function Portfolio({ user }) {
                     ))}
                   </tr>
                 </thead>
-                <tbody>
-                  {list.map((a) => (
-                    <tr key={a.id}>
-                      <td>
-                        <strong>{a.id}</strong>
-                        <small>{a.name}</small>
-                        {!a.units && <small>Tracked · zero units</small>}
-                        {a.type === "Employee Shares" && (
-                          <small>Employee Shares</small>
-                        )}
-                        {a.units > 0 && a.value == null && (
-                          <small className="down">Price missing</small>
-                        )}
-                        {a.units > 0 && a.cost == null && (
+                {sections.map((section) => (
+                  <tbody key={section.name || "all"}>
+                    {grouped && (
+                      <tr className="holdingGroup">
+                        <th scope="rowgroup" colSpan={4}>
+                          {section.name} · {section.members.length}
+                        </th>
+                        <th>
+                          {cash(section.value)}
+                          {section.partial && " (partial)"}
+                        </th>
+                        <th colSpan={2}></th>
+                        <th>{value ? pct(section.value / value) : "—"}</th>
+                        <th></th>
+                      </tr>
+                    )}
+                    {section.members.map((a) => (
+                      <tr key={a.id}>
+                        <td>
+                          <strong>{a.id}</strong>
+                          <small>{a.name}</small>
+                          {grouped && (
+                            <select
+                              className="holdingChoice"
+                              aria-label={"Group for " + a.id}
+                              disabled={busy}
+                              value={groupOf(a)}
+                              onChange={(e) =>
+                                moveHolding(a.id, e.target.value)
+                              }
+                            >
+                              {groups.map((name) => (
+                                <option key={name}>{name}</option>
+                              ))}
+                            </select>
+                          )}
+                          {!a.units && <small>Tracked · zero units</small>}
+                          {a.type === "Employee Shares" && (
+                            <small>Employee Shares</small>
+                          )}
+                          {a.units > 0 && a.value == null && (
+                            <small className="down">Price missing</small>
+                          )}
+                          {a.units > 0 && a.cost == null && (
+                            <>
+                              <small className="down">
+                                Opening cost missing
+                              </small>
+                              {a.type !== "Metal" && (
+                                <button
+                                  disabled={busy}
+                                  className="award"
+                                  onClick={() =>
+                                    confirm(
+                                      "Record " +
+                                        a.id +
+                                        " as employee shares with A$0 opening cost?",
+                                    ) &&
+                                    save(
+                                      {
+                                        ...data,
+                                        assets: data.assets.map((x) =>
+                                          x.id === a.id
+                                            ? {
+                                                ...x,
+                                                type: "Employee Shares",
+                                                cost: 0,
+                                              }
+                                            : x,
+                                        ),
+                                      },
+                                      "Employee shares saved.",
+                                    )
+                                  }
+                                >
+                                  Set A$0 employee cost
+                                </button>
+                              )}
+                            </>
+                          )}
+                        </td>
+                        {page === 3 ? (
+                          breakdown(a, data.plan?.mix).map((w, i) => (
+                            <td key={labels[i]}>{pct(w / 100)}</td>
+                          ))
+                        ) : (
                           <>
-                            <small className="down">Opening cost missing</small>
-                            {a.type !== "Metal" && (
-                              <button
-                                disabled={busy}
-                                className="award"
-                                onClick={() =>
-                                  confirm(
-                                    "Record " +
-                                      a.id +
-                                      " as employee shares with A$0 opening cost?",
-                                  ) &&
-                                  save(
-                                    {
-                                      ...data,
-                                      assets: data.assets.map((x) =>
-                                        x.id === a.id
-                                          ? {
-                                              ...x,
-                                              type: "Employee Shares",
-                                              cost: 0,
-                                            }
-                                          : x,
-                                      ),
-                                    },
-                                    "Employee shares saved.",
-                                  )
-                                }
-                              >
-                                Set A$0 employee cost
-                              </button>
-                            )}
+                            <td>
+                              {+a.units.toFixed(8)}
+                              {a.type === "Metal" ? " oz" : ""}
+                            </td>
+                            <td>
+                              {cash(a.price)}
+                              <small>{a.source}</small>
+                            </td>
+                            <td>{cash(a.cost)}</td>
+                            <td>
+                              <strong>{cash(a.value)}</strong>
+                            </td>
+                            <td className={tone(a.gain)}>{cash(a.gain)}</td>
+                            <td className={tone(a.gain)}>
+                              {a.cost && a.gain != null
+                                ? pct(a.gain / a.cost)
+                                : "—"}
+                            </td>
+                            <td>
+                              {!a.units
+                                ? "0.00%"
+                                : a.value != null
+                                  ? pct(a.value / value)
+                                  : "—"}
+                            </td>
                           </>
                         )}
-                      </td>
-                      {page === 3 ? (
-                        breakdown(a, data.plan?.mix).map((w, i) => (
-                          <td key={labels[i]}>{pct(w / 100)}</td>
-                        ))
-                      ) : (
-                        <>
-                          <td>
-                            {+a.units.toFixed(8)}
-                            {a.type === "Metal" ? " oz" : ""}
-                          </td>
-                          <td>
-                            {cash(a.price)}
-                            <small>{a.source}</small>
-                          </td>
-                          <td>{cash(a.cost)}</td>
-                          <td>
-                            <strong>{cash(a.value)}</strong>
-                          </td>
-                          <td className={tone(a.gain)}>{cash(a.gain)}</td>
-                          <td className={tone(a.gain)}>
-                            {a.cost && a.gain != null
-                              ? pct(a.gain / a.cost)
-                              : "—"}
-                          </td>
-                          <td>
-                            {!a.units
-                              ? "0.00%"
-                              : a.value != null
-                                ? pct(a.value / value)
-                                : "—"}
-                          </td>
-                        </>
-                      )}
-                      <td>
-                        <button
-                          aria-label={"Edit " + a.id}
-                          onClick={() =>
-                            open(data.assets.find((x) => x.id === a.id))
-                          }
-                        >
-                          <Pencil />
-                        </button>
-                        <button
-                          aria-label={"Delete " + a.id}
-                          disabled={busy}
-                          onClick={() =>
-                            confirm(
-                              "Remove " +
-                                a.id +
-                                "? Remove linked trades first.",
-                            ) &&
-                            save({
-                              ...data,
-                              assets: data.assets.filter((x) => x.id !== a.id),
-                            })
-                          }
-                        >
-                          <Trash2 />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
+                        <td>
+                          <button
+                            aria-label={"Edit " + a.id}
+                            onClick={() =>
+                              open(data.assets.find((x) => x.id === a.id))
+                            }
+                          >
+                            <Pencil />
+                          </button>
+                          <button
+                            aria-label={"Delete " + a.id}
+                            disabled={busy}
+                            onClick={() =>
+                              confirm(
+                                "Remove " +
+                                  a.id +
+                                  "? Remove linked trades first.",
+                              ) &&
+                              save({
+                                ...data,
+                                assets: data.assets.filter(
+                                  (x) => x.id !== a.id,
+                                ),
+                              })
+                            }
+                          >
+                            <Trash2 />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                ))}
               </table>
             )}
           </section>
@@ -906,6 +952,20 @@ function Portfolio({ user }) {
                     <select name="type" defaultValue={edit.type}>
                       {["ETF", "Share", "Employee Shares", "Metal"].map((x) => (
                         <option key={x}>{x}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Portfolio group
+                    <select
+                      name="group"
+                      defaultValue={edit.id ? groupOf(edit) : ""}
+                    >
+                      {!edit.id && (
+                        <option value="">Automatic by ticker</option>
+                      )}
+                      {groups.map((name) => (
+                        <option key={name}>{name}</option>
                       ))}
                     </select>
                   </label>
