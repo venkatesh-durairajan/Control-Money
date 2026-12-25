@@ -57,7 +57,16 @@ export function performance(points, trades) {
       xirr = Math.expm1((low + high) / 2);
     }
   }
-  return { net, income, gain, rate: capital > 0 ? gain / capital : null, xirr };
+  const cagr =
+    span >= 365 && a.value > 0 && b.value >= 0
+      ? (b.value / a.value) ** (365 / span) - 1
+      : null;
+  return {
+    net, income, gain,
+    rate: capital > 0 ? gain / capital : null,
+    xirr,
+    cagr: Number.isFinite(cagr) ? cagr : null,
+  };
 }
 
 // FIFO outside the portfolio's average-cost display. Never invent an opening date.

@@ -39,3 +39,19 @@ test("FIFO allocates brokerage, respects anniversary and missing opening dates",
   data.assets[0].units = 1;
   assert.equal(taxEstimate(disposals(data)), null);
 });
+
+test("value CAGR includes purchases and compounds over elapsed years", () => {
+  assert.ok(Math.abs(performance(points, [buy]).cagr - 0.6) < 1e-9);
+  const end = { date: "2028-12-31", value: 121 };
+  assert.ok(Math.abs(performance([points[0], end], []).cagr - 0.1) < 1e-9);
+});
+
+test("value CAGR handles losses, short windows and invalid balances", () => {
+  const growth = (start, end, date = points[1].date) =>
+    performance([{ ...points[0], value: start }, { date, value: end }], []).cagr;
+  assert.equal(growth(100, 75), -0.25);
+  assert.equal(growth(100, 0), -1);
+  assert.equal(growth(0, 100), null);
+  assert.equal(growth(100, -1), null);
+  assert.equal(growth(100, 110, "2027-12-31"), null);
+});

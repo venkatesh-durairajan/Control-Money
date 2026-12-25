@@ -67,6 +67,9 @@ export default function Performance({ history = [], scheduled, trades, cash }) {
               Period return<b>{pct(result.rate)}</b>
             </div>
             <div>
+              Value CAGR<b>{pct(result.cagr)}</b>
+            </div>
+            <div>
               Annualised XIRR<b>{pct(result.xirr)}</b>
             </div>
           </div>
@@ -76,8 +79,10 @@ export default function Performance({ history = [], scheduled, trades, cash }) {
             since January 2027 in this period of {cash(result.income)} is shown
             separately. Reinvested units already count in value. Cash balances
             are excluded. Backdated trades or opening balance edits can distort
-            returns. XIRR requires 365 days and a single change in cash flow
-            sign.
+            returns. Value CAGR measures compound annual growth in portfolio
+            value, including buys and sales. Use XIRR to account for their timing.
+            Both require 365 days. CAGR needs a positive opening value and
+            XIRR needs a single change in cash flow sign.
           </small>
         </>
       ) : (
