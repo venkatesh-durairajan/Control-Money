@@ -51,3 +51,14 @@ test("annual reports start in January 2027 and cap data at today", () => {
   assert.equal(past.to, "2027-12-31");
   assert.equal(reportPeriod("2028-01-01", true).from, "2027-07-01");
 });
+test("Australian tax year includes July 2026 and changes on 1 July", () => {
+  const first = reportPeriod("2026-12-25", true);
+  assert.equal(first.from, "2026-07-01");
+  assert.equal(first.to, "2026-12-25");
+  assert.equal(reportPeriod("2027-06-30", true).year, 2026);
+  const next = reportPeriod("2027-07-01", true);
+  assert.deepEqual(next.years, [2027, 2026]);
+  assert.equal(next.from, "2027-07-01");
+  assert.equal(reportPeriod("2027-07-01", true, 2026).to, "2027-06-30");
+  assert.deepEqual(reportPeriod("2027-07-01").years, [2027]);
+});

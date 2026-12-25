@@ -44,9 +44,10 @@ export function monthly(range, items, ledger) {
 export function reportPeriod(today, financial = false, selected) {
   const active =
     +today.slice(0, 4) - (financial && today.slice(5, 7) < "07" ? 1 : 0);
-  const latest = Math.max(firstYear, active);
+  const earliest = financial ? firstYear - 1 : firstYear;
+  const latest = Math.max(earliest, active);
   const years = Array.from(
-    { length: latest - firstYear + 1 },
+    { length: latest - earliest + 1 },
     (_, i) => latest - i,
   );
   const year = years.includes(selected) ? selected : latest;

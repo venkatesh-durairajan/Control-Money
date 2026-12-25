@@ -14,15 +14,6 @@ export default function Reports({ data, cash }) {
     financial,
     selected,
   );
-  if (!to)
-    return (
-      <section className="report">
-        <h2>
-          January {year} – December {year}
-        </h2>
-        <p>Reporting starts 1 January {year}, Sydney time.</p>
-      </section>
-    );
   const within = (t) => t.date >= from && t.date <= to;
   const trades = data.trades.filter(within);
   const lots = disposals(data).filter(within);
@@ -36,9 +27,7 @@ export default function Reports({ data, cash }) {
   if (open) snapshots.unshift(open);
   const result = performance(snapshots, data.trades);
 
-  const income = trades.filter(
-    (t) => t.action === "DRP" && t.date >= "2027-01-01",
-  );
+  const income = trades.filter((t) => t.action === "DRP");
   const totals = [
     [
       "Buy cost incl. fees",
@@ -56,10 +45,10 @@ export default function Reports({ data, cash }) {
           .map((t) => t.price * t.units - t.fee),
       ),
     ],
-    ...(to >= "2027-01-01"
+    ...(to
       ? [
-          ["Confirmed DRP from 2027", sum(income.map((t) => t.amount))],
-          ["Franking credits from 2027", sum(income.map((t) => t.credit))],
+          ["Recorded DRP income", sum(income.map((t) => t.amount))],
+          ["Recorded franking credits", sum(income.map((t) => t.credit))],
         ]
       : []),
     ["Investment gain over snapshots", result?.gain],
@@ -81,7 +70,7 @@ export default function Reports({ data, cash }) {
     l.gain,
   ]);
   const note =
-    "FIFO estimate only. Australian resident individual, 50% discount after 12 months. Excludes external losses, tax adjustments and personal tax rates. Missing cost or holding period may prevent an estimate. Verify against broker and tax statements.";
+    "Estimates use recorded transactions only. Verify missing income against issuer statements. FIFO estimate only. Australian resident individual, 50% discount after 12 months. Excludes external losses, tax adjustments and personal tax rates. Missing cost or holding period may prevent an estimate. Verify against broker and tax statements.";
   async function download() {
     try {
       const { default: write } =
@@ -135,7 +124,7 @@ export default function Reports({ data, cash }) {
             }}
           >
             <option value="calendar">Calendar year</option>
-            {today >= "2027-07-01" && (
+            {today >= "2026-07-01" && (
               <option value="fy">Australian tax year</option>
             )}
           </select>
@@ -145,51 +134,61 @@ export default function Reports({ data, cash }) {
           <select value={year} onChange={(e) => choose(+e.target.value)}>
             {years.map((y) => (
               <option key={y} value={y}>
-                {financial ? "FY ending June " + (y + 1) : y}
+                {financial ? "FY " + y + "–" + (y + 1) : y}
               </option>
             ))}
           </select>
         </label>
-        <button onClick={download}>Excel</button>
-        <button onClick={() => window.print()}>Print / PDF</button>
+        <button disabled={!to} onClick={download}>
+          Excel
+        </button>
+        <button disabled={!to} onClick={() => window.print()}>
+          Print / PDF
+        </button>
       </div>
       <h2>Control Money · {period}</h2>
-      <small>
-        {status} · Snapshot coverage · {dates}. Gain excludes external flows
-        over these dates only.
-      </small>
-      {totals.map(([name, n]) => (
-        <div className="line" key={name}>
-          <span>{name}</span>
-          <strong>{cash(n)}</strong>
-        </div>
-      ))}
-      <h2>Sales by acquisition lot</h2>
-      {rows.length ? (
-        <div className="table">
-          <table>
-            <thead>
-              <tr>
-                {columns.map((c) => (
-                  <th key={c}>{c}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r, i) => (
-                <tr key={i}>
-                  {r.map((v, j) => (
-                    <td key={j}>{j === 4 ? cash(v) : v}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {!to ? (
+        <p>Calendar reporting starts 1 January {year}, Sydney time.</p>
       ) : (
-        <p>No recorded sales this period.</p>
+        <>
+          <small>
+            {status} · Snapshot coverage · {dates}. Gain excludes external flows
+            over these dates only.
+          </small>
+          {totals.map(([name, n]) => (
+            <div className="line" key={name}>
+              <span>{name}</span>
+              <strong>{cash(n)}</strong>
+            </div>
+          ))}
+          <h2>Sales by acquisition lot</h2>
+          {rows.length ? (
+            <div className="table">
+              <table>
+                <thead>
+                  <tr>
+                    {columns.map((c) => (
+                      <th key={c}>{c}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r, i) => (
+                    <tr key={i}>
+                      {r.map((v, j) => (
+                        <td key={j}>{j === 4 ? cash(v) : v}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p>No recorded sales this period.</p>
+          )}
+          <small>{note}</small>
+        </>
       )}
-      <small>{note}</small>
     </section>
   );
 }

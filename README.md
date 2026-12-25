@@ -47,6 +47,6 @@ Planner, Overview and Exposure share market classifications. Zero-unit holdings 
 
 Overview shows Modified Dietz returns between available closing snapshots. Record purchases and sales on the trade date. Opening balance changes and backdated entries can distort gain. XIRR uses a 365-day basis over at least a year with one cash flow sign change. DRP units are already in the valuation. Undistributed cash and franking credits are excluded. Last scheduled snapshot shows the last successful cron write after this release.
 
-Annual reports begin in January 2027 and run through December. Reports exports Excel or prints to PDF. Australian financial years are optional for tax estimates. The FIFO estimate assumes a resident individual, no outside gains or losses and no cost-base adjustments. Opening lots lack acquisition dates. Confirm actual tax lots with an adviser. Calendar entries are manually entered expectations.
+Annual reports begin in January 2027 and run through December. Reports exports Excel or prints to PDF. Tax reports run July through June, starting 1 July 2026. Only recorded transactions are included. The FIFO estimate assumes a resident individual, no outside gains or losses and no cost-base adjustments. Opening lots lack acquisition dates. Confirm actual tax lots with an adviser. Calendar entries are manually entered expectations.
 
 Sign in with your email and password. Existing accounts with a verified authenticator still use their code. New authenticator enrolment is unavailable.
