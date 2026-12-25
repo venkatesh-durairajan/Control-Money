@@ -1,32 +1,28 @@
 import { useState } from "react";
+import { reportPeriod } from "./period.mjs";
 import { day } from "./history.mjs";
 import { sum } from "./model.mjs";
 import { disposals, performance, taxEstimate } from "./returns.mjs";
 
 export default function Reports({ data, cash }) {
-  const today = day(),
-    current = +today.slice(0, 4);
-  const [year, choose] = useState(current);
+  const today = day();
+  const [selected, choose] = useState();
   const [financial, change] = useState(false);
   const history = data.history || [];
-  const offset = financial && today.slice(5, 7) >= "07" ? 1 : 0;
-  const years = [
-    ...new Set([
-      current,
-      ...[...history, ...data.trades].map(
-        (t) =>
-          Number(t.date.slice(0, 4)) +
-          (financial && t.date.slice(5, 7) >= "07" ? 1 : 0) -
-          offset,
-      ),
-    ]),
-  ]
-    .filter((y) => y > 0 && y <= current)
-    .sort((a, b) => b - a);
-  const endYear = year + offset;
-  const from = financial ? endYear - 1 + "-07-01" : year + "-01-01";
-  const end = financial ? endYear + "-06-30" : year + "-12-31";
-  const to = end > today ? today : end;
+  const { years, year, from, to, period, status } = reportPeriod(
+    today,
+    financial,
+    selected,
+  );
+  if (!to)
+    return (
+      <section className="report">
+        <h2>
+          January {year} – December {year}
+        </h2>
+        <p>Reporting starts 1 January {year}, Sydney time.</p>
+      </section>
+    );
   const within = (t) => t.date >= from && t.date <= to;
   const trades = data.trades.filter(within);
   const lots = disposals(data).filter(within);
@@ -39,7 +35,7 @@ export default function Reports({ data, cash }) {
   const open = history.find((h) => h.date === prior);
   if (open) snapshots.unshift(open);
   const result = performance(snapshots, data.trades);
-  const period = from + " – " + to;
+
   const income = trades.filter(
     (t) => t.action === "DRP" && t.date >= "2027-01-01",
   );
@@ -92,6 +88,7 @@ export default function Reports({ data, cash }) {
         await import("write-excel-file/universal-single-thread");
       const matrix = [
         ["Control Money", period],
+        ["Coverage", status],
         ["Snapshot coverage", dates],
         ...totals,
         columns,
@@ -134,11 +131,13 @@ export default function Reports({ data, cash }) {
             value={financial ? "fy" : "calendar"}
             onChange={(e) => {
               change(e.target.value === "fy");
-              choose(current);
+              choose(undefined);
             }}
           >
             <option value="calendar">Calendar year</option>
-            <option value="fy">Australian tax year</option>
+            {today >= "2027-07-01" && (
+              <option value="fy">Australian tax year</option>
+            )}
           </select>
         </label>
         <label>
@@ -146,10 +145,7 @@ export default function Reports({ data, cash }) {
           <select value={year} onChange={(e) => choose(+e.target.value)}>
             {years.map((y) => (
               <option key={y} value={y}>
-                {financial
-                  ? "FY ending June " +
-                    (y + (today.slice(5, 7) >= "07" ? 1 : 0))
-                  : y}
+                {financial ? "FY ending June " + (y + 1) : y}
               </option>
             ))}
           </select>
@@ -159,8 +155,8 @@ export default function Reports({ data, cash }) {
       </div>
       <h2>Control Money · {period}</h2>
       <small>
-        Snapshot coverage · {dates}. Gain excludes external flows over these
-        dates only.
+        {status} · Snapshot coverage · {dates}. Gain excludes external flows
+        over these dates only.
       </small>
       {totals.map(([name, n]) => (
         <div className="line" key={name}>

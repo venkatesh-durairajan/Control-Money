@@ -38,3 +38,16 @@ test("no dividend history before 2027 or future years", () => {
   assert.equal(within("2026-12-31", r), false);
   assert.equal(within("2027-01-01", r), true);
 });
+
+import { reportPeriod } from "./app/period.mjs";
+test("annual reports start in January 2027 and cap data at today", () => {
+  assert.equal(reportPeriod("2026-12-31").to, null);
+  const r = reportPeriod("2027-06-30");
+  assert.equal(r.period, "January 2027 – December 2027");
+  assert.equal(r.from, "2027-01-01");
+  assert.equal(r.to, "2027-06-30");
+  const past = reportPeriod("2028-01-01", false, 2027);
+  assert.deepEqual(past.years, [2028, 2027]);
+  assert.equal(past.to, "2027-12-31");
+  assert.equal(reportPeriod("2028-01-01", true).from, "2027-07-01");
+});

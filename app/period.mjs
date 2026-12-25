@@ -7,10 +7,18 @@ export function prior(date) {
   return iso(d);
 }
 export function rangeFor(year, today) {
-  if (!Number.isInteger(+year) || +year < firstYear || +year > +today.slice(0, 4))
+  if (
+    !Number.isInteger(+year) ||
+    +year < firstYear ||
+    +year > +today.slice(0, 4)
+  )
     return null;
   const end = year + "-12-31";
-  return { from: year + "-01-01", to: end < today ? end : today, chartEnd: end };
+  return {
+    from: year + "-01-01",
+    to: end < today ? end : today,
+    chartEnd: end,
+  };
 }
 export const within = (d, r) => d >= r.from && d <= r.to;
 export function monthly(range, items, ledger) {
@@ -31,4 +39,33 @@ export function monthly(range, items, ledger) {
     d.setUTCMonth(d.getUTCMonth() + 1);
   }
   return rows;
+}
+
+export function reportPeriod(today, financial = false, selected) {
+  const active =
+    +today.slice(0, 4) - (financial && today.slice(5, 7) < "07" ? 1 : 0);
+  const latest = Math.max(firstYear, active);
+  const years = Array.from(
+    { length: latest - firstYear + 1 },
+    (_, i) => latest - i,
+  );
+  const year = years.includes(selected) ? selected : latest;
+  const from = year + (financial ? "-07-01" : "-01-01");
+  const end = financial ? year + 1 + "-06-30" : year + "-12-31";
+  const period = financial
+    ? "July " + year + " – June " + (year + 1)
+    : "January " + year + " – December " + year;
+  const to = today < from ? null : today < end ? today : end;
+  return {
+    years,
+    year,
+    from,
+    to,
+    period,
+    status: !to
+      ? "Starts " + from
+      : to < end
+        ? "Year to date through " + to
+        : "Full year",
+  };
 }
