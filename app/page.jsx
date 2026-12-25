@@ -92,7 +92,7 @@ const cash = (n) =>
     : n.toLocaleString("en-AU", { style: "currency", currency: "AUD" });
 const pct = (n) => (Number.isFinite(n) ? (100 * n).toFixed(2) + "%" : "—");
 const tone = (n) => (n > 0 ? "up" : n < 0 ? "down" : "");
-import { day as today, record, persist, quoted, complete } from "./history.mjs";
+import { day as today, record, persist, refreshPortfolio } from "./history.mjs";
 import Performance from "./Performance";
 function Field({
   label,
@@ -266,6 +266,8 @@ function Portfolio({ user }) {
   }
   async function refresh(auto = false) {
     if (!db || !user) return say("Sign in to refresh prices.");
+    if (busy || !saved.current) return;
+    const base = saved.current;
     wait(true);
     say("");
     try {
@@ -283,29 +285,27 @@ function Portfolio({ user }) {
       );
       if (!res.ok) throw Error();
       const q = await res.json();
-      const missed = data.assets.filter((a) => !q[a.id]).map((a) => a.id);
-      const updated = quoted(data, q);
-      const note = missed.length
-        ? "Quotes unavailable for " +
-          missed.join(", ") +
-          ". Kept previous prices."
-        : "Prices refreshed. Quotes may be delayed.";
-      if (auto) {
-        const next = complete(data, q) ? record(updated) : updated;
-        if (
-          next.history !== data.history &&
-          JSON.stringify(next.history) !== JSON.stringify(data.history)
-        ) {
-          const stored = await persist(db, user, saved.current, {
-            ...saved.current,
-            history: next.history,
-          });
-          saved.current = stored;
-          next.revision = stored.revision;
-        }
-        set(next);
-        say(note);
-      } else await save(updated, note, complete(data, q));
+      if (base !== saved.current)
+        return say("Portfolio updated. Refresh again for new prices.");
+      const { stored, view, missed, conflict } = await refreshPortfolio(
+        db,
+        user,
+        base,
+        data,
+        q,
+        auto,
+      );
+      saved.current = stored;
+      set(view);
+      if (conflict)
+        return say("Latest portfolio loaded. Refresh again for new prices.");
+      say(
+        missed.length
+          ? "Kept current prices for " +
+              missed.join(", ") +
+              ". Quotes unavailable or recently changed."
+          : "Prices refreshed. Quotes may be delayed.",
+      );
     } catch (e) {
       say(
         "Refresh failed. Reload to retry. " +

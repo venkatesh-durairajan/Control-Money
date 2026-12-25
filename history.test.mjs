@@ -69,3 +69,100 @@ test("a stale revision cannot overwrite a later save", async () => {
     /elsewhere/,
   );
 });
+
+import { refreshPortfolio } from "./app/history.mjs";
+function concurrent(latest, always = false) {
+  const writes = [];
+  const db = {
+    writes,
+    from: () => db,
+    eq: () => db,
+    is: () => db,
+    update: ({ payload }) => {
+      writes.push(payload);
+      return db;
+    },
+    select: (column) =>
+      column === "payload"
+        ? db
+        : { data: always || writes.length === 1 ? [] : [{ owner: "me" }] },
+    maybeSingle: () => ({ data: { payload: latest } }),
+  };
+  return db;
+}
+const original = { ...d, revision: "old" };
+const latest = {
+  ...d,
+  revision: "new",
+  assets: [{ ...d.assets[0], group: "Core" }],
+  lastScheduled: "2027-01-01",
+  trades: [
+    {
+      id: "ABC",
+      date: "2025-01-01",
+      action: "Buy",
+      price: 10,
+      units: 1,
+      fee: 0,
+    },
+  ],
+};
+const quotes = { ABC: { price: 15, source: "Demo" } };
+test("manual refresh retries with latest units, group and scheduled metadata", async () => {
+  const db = concurrent(latest);
+  const { stored, view } = await refreshPortfolio(
+    db,
+    "me",
+    original,
+    original,
+    quotes,
+    false,
+  );
+  assert.equal(db.writes.length, 2);
+  assert.equal(stored.assets[0].group, "Core");
+  assert.equal(stored.lastScheduled, latest.lastScheduled);
+  assert.deepEqual(stored.trades, latest.trades);
+  assert.equal(view.history.at(-1).value, 60);
+  assert.equal(view.revision, stored.revision);
+});
+test("automatic refresh saves only history after conflict", async () => {
+  const { stored, view } = await refreshPortfolio(
+    concurrent(latest),
+    "me",
+    original,
+    original,
+    quotes,
+    true,
+  );
+  assert.equal(stored.assets[0].price, 10);
+  assert.equal(view.assets[0].price, 15);
+  assert.equal(stored.history.at(-1).value, 60);
+});
+test("a concurrent price change is retained", async () => {
+  const newer = { ...latest, assets: [{ ...latest.assets[0], price: 19 }] };
+  const db = concurrent(newer);
+  const result = await refreshPortfolio(
+    db,
+    "me",
+    original,
+    original,
+    quotes,
+    false,
+  );
+  assert.deepEqual(result.view, newer);
+  assert.equal(db.writes.length, 1);
+});
+test("repeated conflicts stop after one retry and load the current portfolio", async () => {
+  const db = concurrent(latest, true);
+  const result = await refreshPortfolio(
+    db,
+    "me",
+    original,
+    original,
+    quotes,
+    false,
+  );
+  assert.equal(db.writes.length, 2);
+  assert.equal(result.conflict, true);
+  assert.deepEqual(result.view, latest);
+});

@@ -39,6 +39,7 @@ export function record(d, now = new Date()) {
     history: [...history, point].sort((a, b) => a.date.localeCompare(b.date)),
   };
 }
+class RevisionConflict extends Error {}
 // Reject stale writes from a second tab or a scheduled job.
 export async function persist(db, owner, previous, next) {
   const payload = { ...next, revision: crypto.randomUUID() };
@@ -54,7 +55,9 @@ export async function persist(db, owner, previous, next) {
   const { error, data } = await query.select("owner");
   if (error) throw error;
   if (!data?.length)
-    throw Error("Portfolio changed elsewhere. Reload before editing.");
+    throw new RevisionConflict(
+      "Portfolio changed elsewhere. Reload before editing.",
+    );
   return payload;
 }
 export function quoted(d, q) {
@@ -62,4 +65,59 @@ export function quoted(d, q) {
 }
 export function complete(d, q) {
   return positions(d).every((a) => !a.units || q[a.id]?.price > 0);
+}
+
+// Retry only price refreshes. User edits still require an exact revision match.
+export async function refreshPortfolio(
+  db,
+  owner,
+  base,
+  displayed,
+  quotes,
+  auto,
+) {
+  const original = new Map(base.assets.map((a) => [a.id, a]));
+  let current = base;
+  for (let attempt = 0; ; attempt++) {
+    const source = attempt ? current : displayed;
+    const usable = Object.create(null);
+    const missed = [];
+    for (const asset of source.assets) {
+      const old = original.get(asset.id);
+      const quote = quotes[asset.id];
+      if (
+        !old ||
+        !quote?.price ||
+        (attempt &&
+          (asset.price !== old.price ||
+            asset.source !== old.source ||
+            asset.type !== old.type))
+      ) {
+        missed.push(asset.id);
+      } else {
+        usable[asset.id] = { price: quote.price, source: quote.source };
+      }
+    }
+    const updated = quoted(source, usable);
+    const next = complete(source, usable) ? record(updated) : updated;
+    const write = auto ? { ...current, history: next.history } : next;
+    if ((auto || attempt) && JSON.stringify(write) === JSON.stringify(current))
+      return { stored: current, view: next, missed };
+    try {
+      const stored = await persist(db, owner, current, write);
+      return { stored, view: { ...next, revision: stored.revision }, missed };
+    } catch (error) {
+      if (!(error instanceof RevisionConflict)) throw error;
+      const result = await db
+        .from("portfolios")
+        .select("payload")
+        .eq("owner", owner)
+        .maybeSingle();
+      if (result.error) throw result.error;
+      current = result.data?.payload;
+      if (!current) throw error;
+      positions(current);
+      if (attempt) return { stored: current, view: current, conflict: true };
+    }
+  }
 }
