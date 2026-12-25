@@ -25,7 +25,11 @@ export async function GET(req) {
       const q = await prices(ids);
       if (!complete(payload, q)) throw Error();
       const next = record(quoted(payload, q));
-      await persist(db, owner, payload, { ...payload, history: next.history });
+      await persist(db, owner, payload, {
+        ...payload,
+        history: next.history,
+        lastScheduled: new Date().toISOString(),
+      });
       saved++;
     } catch {
       skipped++;

@@ -1,3 +1,4 @@
+import { performance } from "./returns.mjs";
 import { useState } from "react";
 import { ranges, windowed } from "./history.mjs";
 const label = (date) =>
@@ -7,13 +8,15 @@ const label = (date) =>
     year: "numeric",
     timeZone: "UTC",
   });
-export default function Performance({ history = [], cash }) {
+export default function Performance({ history = [], scheduled, trades, cash }) {
   const [range, choose] = useState("All"),
     [focus, select] = useState(null);
   const dots = windowed(history, range);
   const end = dots.at(-1),
     first = dots[0],
     point = dots.find((h) => h.date === focus) || end;
+  const result = performance(dots, trades);
+  const pct = (n) => (n == null ? "—" : (100 * n).toFixed(2) + "%");
   const delta = end?.value - first?.value;
   const lo = Math.min(...dots.map((h) => h.value)),
     hi = Math.max(...dots.map((h) => h.value));
@@ -28,6 +31,14 @@ export default function Performance({ history = [], cash }) {
     <section className="performance">
       <div className="line">
         <h2>Portfolio history</h2>
+        <small>
+          Last scheduled snapshot ·{" "}
+          {scheduled
+            ? new Date(scheduled).toLocaleString("en-AU", {
+                timeZone: "Australia/Sydney",
+              }) + " Sydney"
+            : "Awaiting confirmation"}
+        </small>
         <div className="periods">
           {ranges.map((r) => (
             <button
@@ -43,6 +54,35 @@ export default function Performance({ history = [], cash }) {
           ))}
         </div>
       </div>
+      {result ? (
+        <>
+          <div className="line">
+            <div>
+              Net invested<b>{cash(result.net)}</b>
+            </div>
+            <div>
+              Investment gain<b>{cash(result.gain)}</b>
+            </div>
+            <div>
+              Period return<b>{pct(result.rate)}</b>
+            </div>
+            <div>
+              Annualised XIRR<b>{pct(result.xirr)}</b>
+            </div>
+          </div>
+          <small>
+            {label(first.date)} – {label(end.date)} · Modified Dietz return.
+            Buys and net sale proceeds are external flows. Recorded DRP income
+            since January 2027 in this period of {cash(result.income)} is shown
+            separately. Reinvested units already count in value. Cash balances
+            are excluded. Backdated trades or opening balance edits can distort
+            returns. XIRR requires 365 days and a single change in cash flow
+            sign.
+          </small>
+        </>
+      ) : (
+        <small>Two dated snapshots are needed to measure returns.</small>
+      )}
       {!point ? (
         <div>
           No snapshots in this period. A complete price refresh records today’s

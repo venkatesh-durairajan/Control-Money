@@ -1,3 +1,4 @@
+import Calendar from "./Calendar";
 import { estimate } from "./estimates.mjs";
 import { readStatement } from "./statement.mjs";
 import { useEffect, useState, useRef } from "react";
@@ -100,12 +101,16 @@ export default function Dividends({ data, save, cash, busy, db, Field }) {
       read(false);
     }
   }
+  const calendar = <Calendar {...{ data, save, ids, today, cash, busy }} />;
   if (start < firstYear)
     return (
-      <section>
-        <h2>Dividend tracking starts 1 January {firstYear}</h2>
-        <p>Each calendar year runs from January to December, Sydney time.</p>
-      </section>
+      <>
+        {calendar}
+        <section>
+          <h2>Dividend tracking starts 1 January {firstYear}</h2>
+          <p>Each calendar year runs from January to December, Sydney time.</p>
+        </section>
+      </>
     );
   const stats = range ? estimate(data, feed, today, start, range) : null;
   const previous =
@@ -124,9 +129,11 @@ export default function Dividends({ data, save, cash, busy, db, Field }) {
     ) || [];
   return (
     <>
+      {calendar}
       <div className="line">
         <h2>
-          {mode}{Number(mode) === start ? " · Year to date" : ""}
+          {mode}
+          {Number(mode) === start ? " · Year to date" : ""}
           <small>
             {range
               ? pretty(range.from) + " – " + pretty(range.to) + " · Sydney"

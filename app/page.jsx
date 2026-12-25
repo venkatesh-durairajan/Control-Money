@@ -1,4 +1,8 @@
 "use client";
+import { Gate, Security } from "./Security";
+import Reports from "./Reports";
+import Alerts from "./Alerts";
+import { FileText } from "lucide-react";
 import Planner from "./Planner";
 import { preset } from "./plan.mjs";
 import { Target } from "lucide-react";
@@ -30,22 +34,26 @@ const browser = typeof window !== "undefined";
 const callback = new URLSearchParams(browser ? location.hash.slice(1) : "");
 const recovering = callback.get("type") === "recovery";
 const expired = callback.has("error");
-const storage = browser ? {
-  getItem(key) {
-    return sessionStorage.getItem(key) ?? localStorage.getItem(key);
-  },
-  setItem(key, value) {
-    const remember = localStorage.getItem("cm-remember") === "yes";
-    (remember ? sessionStorage : localStorage).removeItem(key);
-    (remember ? localStorage : sessionStorage).setItem(key, value);
-  },
-  removeItem(key) {
-    sessionStorage.removeItem(key);
-    localStorage.removeItem(key);
-  },
-} : undefined;
+const storage = browser
+  ? {
+      getItem(key) {
+        return sessionStorage.getItem(key) ?? localStorage.getItem(key);
+      },
+      setItem(key, value) {
+        const remember = localStorage.getItem("cm-remember") === "yes";
+        (remember ? sessionStorage : localStorage).removeItem(key);
+        (remember ? localStorage : sessionStorage).setItem(key, value);
+      },
+      removeItem(key) {
+        sessionStorage.removeItem(key);
+        localStorage.removeItem(key);
+      },
+    }
+  : undefined;
 const db = url
-  ? createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { storage, storageKey: "cm-password-session" } })
+  ? createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
+      auth: { storage, storageKey: "cm-password-session" },
+    })
   : null;
 const empty = { assets: [], trades: [] };
 const nav = [
@@ -56,6 +64,7 @@ const nav = [
   "Metals",
   "Dividends",
   "Planner",
+  "Reports",
 ];
 const icons = [
   ChartPie,
@@ -65,6 +74,7 @@ const icons = [
   Diamond,
   ChartNoAxesCombined,
   Target,
+  FileText,
 ];
 const colors = [
   "#126957",
@@ -113,14 +123,34 @@ export default function Home() {
     if (!db) return;
     const { data } = db.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") setRecovery(true);
-      if (event === "SIGNED_OUT" || (event === "INITIAL_SESSION" && !session)) setRecovery(false);
+      if (event === "SIGNED_OUT" || (event === "INITIAL_SESSION" && !session))
+        setRecovery(false);
       login(session?.user?.id || null);
     });
     return () => data.subscription.unsubscribe();
   }, []);
-  if (db && user === undefined) return <main className="welcome">Loading…</main>;
-  if (db && (!user || recovery))
-    return <Login key={recovery ? "reset" : "login"} auth={db.auth} recovery={recovery} expired={expired} done={() => setRecovery(false)} />;
+  if (db && user === undefined)
+    return <main className="welcome">Loading…</main>;
+  if (user)
+    return (
+      <Gate key={user} auth={db.auth}>
+        {recovery ? (
+          <Login auth={db.auth} recovery done={() => setRecovery(false)} />
+        ) : (
+          <Portfolio user={user} />
+        )}
+      </Gate>
+    );
+  if (db)
+    return (
+      <Login
+        key={recovery ? "reset" : "login"}
+        auth={db.auth}
+        recovery={recovery}
+        expired={expired}
+        done={() => setRecovery(false)}
+      />
+    );
   return <Portfolio key={user || "guest"} user={user} />;
 }
 function Portfolio({ user }) {
@@ -484,6 +514,14 @@ function Portfolio({ user }) {
           </section>
         )}
         {page === 0 && (
+          <Alerts
+            data={data}
+            mix={mix}
+            value={rows.every((a) => a.value != null) ? value : 0}
+            cash={cash}
+          />
+        )}
+        {page === 0 && (
           <div className="metrics">
             {[
               ["Portfolio value", cash(value)],
@@ -501,7 +539,14 @@ function Portfolio({ user }) {
             ))}
           </div>
         )}
-        {page === 0 && <Performance history={data.history} cash={cash} />}
+        {page === 0 && (
+          <Performance
+            trades={data.trades}
+            scheduled={data.lastScheduled}
+            history={data.history}
+            cash={cash}
+          />
+        )}
         {(page === 0 || page === 3) && rows.length > 0 && (
           <div className="charts">
             <section>
@@ -581,7 +626,16 @@ function Portfolio({ user }) {
             </section>
           </div>
         )}
-        {page === 6 ? (
+        {page === 7 ? (
+          <>
+            <Reports data={data} cash={cash} />
+            {user && (
+              <section className="settings">
+                <Security auth={db.auth} />
+              </section>
+            )}
+          </>
+        ) : page === 6 ? (
           <Planner
             key={JSON.stringify(data.plan?.mix)}
             {...{ rows, data, save, db, busy, cash }}
