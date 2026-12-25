@@ -19,12 +19,7 @@ export function preset(hash) {
 export function purchase(budget, price) {
   if (!budget) return { units: 0, spent: 0, left: 0 };
   if (!(price > 0)) return null;
-  const units = Math.floor((budget + 1e-9) / price);
-  return {
-    units,
-    spent: units * price,
-    left: Math.max(0, budget - units * price),
-  };
+  return { units: budget / price, spent: budget, left: 0 };
 }
 export function allocation(rows, targets, overrides, spent) {
   const value = sum(rows.map((a) => a.value || 0)),

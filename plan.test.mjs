@@ -1,8 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { allocation, purchase, preset, growth } from "./app/plan.mjs";
-test("whole units stay within budget", () => {
-  assert.deepEqual(purchase(103, 25), { units: 4, left: 3, spent: 100 });
+test("fractional units use the full budget", () => {
+  assert.deepEqual(purchase(103, 25), { units: 4.12, left: 0, spent: 103 });
+  assert.equal(purchase(10, 25).units, 0.4);
+  assert.equal(purchase(1500, 38.9).spent + purchase(700, 31.7).spent, 2200);
   assert.equal(purchase(50, 0), null);
 });
 test("no allocation timing until unknown exposure resolved", () => {

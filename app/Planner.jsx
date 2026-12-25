@@ -211,15 +211,7 @@ export default function Planner({ rows, data, save, db, busy, cash }) {
       "",
   );
   const orders = prices.map((price, i) => purchase(+monthly[i], +price));
-  const ready = orders.every(Boolean);
-  const spent = orders.map((o) => o?.spent || 0);
   const { value, buckets, full, unknown, months } = allocation(
-    rows,
-    targets.map(Number),
-    mix,
-    spent,
-  );
-  const compare = allocation(
     rows,
     targets.map(Number),
     mix,
@@ -289,13 +281,8 @@ export default function Planner({ rows, data, save, db, busy, cash }) {
                     "Enter a price to calculate units"}
             </small>
             <h3>
-              {orders[i]
-                ? orders[i].units +
-                  " units · " +
-                  cash(orders[i].spent) +
-                  " · " +
-                  cash(orders[i].left) +
-                  " left"
+              {cash(+monthly[i])} · {orders[i]
+                ? "≈ " + orders[i].units.toLocaleString("en-AU", { maximumFractionDigits: 8 }) + " units"
                 : "Awaiting price"}
             </h3>
           </section>
@@ -398,17 +385,15 @@ export default function Planner({ rows, data, save, db, busy, cash }) {
                           (b.gap > 0 ? " under" : " over")
                       : "—"}
                   </td>
-                  <td>{cash(compare.buckets[i].flow)}</td>
-                  <td>{full ? cash(compare.buckets[i].split) : "—"}</td>
-                  <td>{ready ? percent(b.after) : "—"}</td>
+                  <td>{cash(b.flow)}</td>
+                  <td>{full ? cash(b.split) : "—"}</td>
+                  <td>{percent(b.after)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           <p>
-            {!ready
-              ? "Enter both unit prices for the purchase preview."
-              : !full
+            {!full
                 ? "Complete market splits for a timing estimate."
                 : months === null
                   ? "This split does not reach all targets within 30 years."
@@ -421,8 +406,8 @@ export default function Planner({ rows, data, save, db, busy, cash }) {
           <small>
             Monthly splits use full budgets. The target-based split allocates
             cash proportionally to shortfalls after adding the budget, without
-            sales. Purchase weights and timing assume whole units, constant
-            prices, no fees and unspent cash held aside. Saving never places
+            sales. Purchase weights and timing assume fractional units, constant
+            prices and no fees. Saving never places
             trades.
           </small>
         </section>
