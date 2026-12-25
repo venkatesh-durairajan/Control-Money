@@ -43,14 +43,12 @@ Save targets and contributions in your own portfolio. Tracking begins January 20
 
 Planner, Overview and Exposure share market classifications. Zero-unit holdings remain tracked and have no impact on allocation. Enter fund splits from issuer factsheets for mixed holdings. Treat EXUS and BEMG as editable developed ex-US/Australia and emerging proxies. The gap compares current dollars to the current target. The alternative contribution distributes the full budget across positive shortfalls at the post-contribution total. Timing uses the full monthly budget with fractional units and checks all targets within one percentage point for 360 months. Growth scenarios use the full budget, constant effective annual returns and end-of-month deposits.
 
-## Reports and alerts
+## Reports
 
 Overview shows Modified Dietz returns between available closing snapshots. Record purchases and sales on the trade date. Opening balance changes and backdated entries can distort gain. XIRR uses a 365-day basis over at least a year with one cash flow sign change. DRP units are already in the valuation. Undistributed cash and franking credits are excluded. Last scheduled snapshot shows the last successful cron write after this release.
 
-Reports exports Excel or prints to PDF. Australian financial years are optional for tax estimates. The FIFO estimate assumes a resident individual, no outside gains or losses and no cost-base adjustments. Opening lots lack acquisition dates. Confirm actual tax lots with an adviser. Calendar entries are manually entered expectations. Overview alerts are in-app only.
+Reports exports Excel or prints to PDF. Australian financial years are optional for tax estimates. The FIFO estimate assumes a resident individual, no outside gains or losses and no cost-base adjustments. Opening lots lack acquisition dates. Confirm actual tax lots with an adviser. Calendar entries are manually entered expectations.
 
 ## Optional authenticator
 
 Apply mfa.sql once in Supabase SQL Editor before enabling two-step login in Reports → Account security. This adds a restrictive policy alongside the existing owner policy. Keep a secure backup of the authenticator. An administrator must verify identity and remove the factor in Supabase if the device is lost.
-
-Use Add to Home Screen in a supported mobile browser for standalone access. An internet connection is required.

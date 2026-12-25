@@ -1,7 +1,6 @@
 "use client";
 import { Gate, Security } from "./Security";
 import Reports from "./Reports";
-import Alerts from "./Alerts";
 import { FileText } from "lucide-react";
 import Planner from "./Planner";
 import { preset } from "./plan.mjs";
@@ -512,14 +511,6 @@ function Portfolio({ user }) {
             {!db &&
               "Save a backup before switching browsers or clearing site data."}
           </section>
-        )}
-        {page === 0 && (
-          <Alerts
-            data={data}
-            mix={mix}
-            value={rows.every((a) => a.value != null) ? value : 0}
-            cash={cash}
-          />
         )}
         {page === 0 && (
           <div className="metrics">

@@ -605,7 +605,6 @@ td .award {
 .welcome .remember input { width:18px; height:18px; padding:0; }
 .report .line {padding:12px 0;border-bottom:1px solid #e5eeeb;flex-wrap:wrap;}
 .report h2 {margin-top:26px}
-details.notice {display:block}
 summary {cursor:pointer}
 nav {overflow-x:auto}
 @media print {
