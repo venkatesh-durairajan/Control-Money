@@ -1,7 +1,7 @@
 import { day } from "./history.mjs";
 import Contributions from "./Contributions";
-import { schedule, firstMonth } from "./contributions.mjs";
-import { monthAfter } from "./plan.mjs";
+import { schedule } from "./contributions.mjs";
+import { names, weights } from "./exposure.mjs";
 const prettyMonth = (m) =>
   new Date(m + "-01").toLocaleDateString("en-AU", {
     month: "long",
@@ -11,10 +11,9 @@ const prettyMonth = (m) =>
 import { useEffect, useState } from "react";
 import {
   funds,
-  names,
-  weights,
+  monthAfter,
   allocation,
-  purchase,
+  fractionalUnits,
   growth,
   preset,
   validWeights,
@@ -154,8 +153,9 @@ function Growth({ value, monthly, cash }) {
 }
 export default function Planner({ rows, data, save, db, busy, cash }) {
   const [p, set] = useState(() => ({
-    first: firstMonth,
-    ...{ monthly: [0, 0], targets: [0, 0, 0, 0, 0], mix: {} },
+    monthly: [0, 0],
+    targets: [0, 0, 0, 0, 0],
+    mix: {},
     ...data.plan,
     ...preset(location.hash),
   }));
@@ -210,7 +210,7 @@ export default function Planner({ rows, data, save, db, busy, cash }) {
       quotes[id]?.price ??
       "",
   );
-  const orders = prices.map((price, i) => purchase(+monthly[i], +price));
+  const units = prices.map((price, i) => fractionalUnits(+monthly[i], +price));
   const { value, buckets, full, unknown, months } = allocation(
     rows,
     targets.map(Number),
@@ -281,8 +281,13 @@ export default function Planner({ rows, data, save, db, busy, cash }) {
                     "Enter a price to calculate units"}
             </small>
             <h3>
-              {cash(+monthly[i])} · {orders[i]
-                ? "≈ " + orders[i].units.toLocaleString("en-AU", { maximumFractionDigits: 8 }) + " units"
+              {cash(+monthly[i])} ·{" "}
+              {units[i] !== null
+                ? "≈ " +
+                  units[i].toLocaleString("en-AU", {
+                    maximumFractionDigits: 8,
+                  }) +
+                  " units"
                 : "Awaiting price"}
             </h3>
           </section>
@@ -372,7 +377,7 @@ export default function Planner({ rows, data, save, db, busy, cash }) {
               </tr>
             </thead>
             <tbody>
-              {buckets.map((b, i) => (
+              {buckets.map((b) => (
                 <tr key={b.name}>
                   <td>{b.name}</td>
                   <td>{percent(b.now / value)}</td>
@@ -394,21 +399,20 @@ export default function Planner({ rows, data, save, db, busy, cash }) {
           </table>
           <p>
             {!full
-                ? "Complete market splits for a timing estimate."
-                : months === null
-                  ? "This split does not reach all targets within 30 years."
-                  : months === 0
-                    ? "Already within one percentage point of all targets."
-                    : "Within one percentage point of all targets in " +
-                      months +
-                      " months."}
+              ? "Complete market splits for a timing estimate."
+              : months === null
+                ? "This split does not reach all targets within 30 years."
+                : months === 0
+                  ? "Already within one percentage point of all targets."
+                  : "Within one percentage point of all targets in " +
+                    months +
+                    " months."}
           </p>
           <small>
             Monthly splits use full budgets. The target-based split allocates
             cash proportionally to shortfalls after adding the budget, without
             sales. Purchase weights and timing assume fractional units, constant
-            prices and no fees. Saving never places
-            trades.
+            prices and no fees. Saving never places trades.
           </small>
         </section>
       )}

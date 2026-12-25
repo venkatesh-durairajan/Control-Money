@@ -1,6 +1,5 @@
 import { sum } from "./model.mjs";
 import { names, weights } from "./exposure.mjs";
-export { names, weights };
 export const funds = ["EXUS", "BEMG"];
 export const validWeights = (w) =>
   w.length === 5 &&
@@ -16,10 +15,10 @@ export function preset(hash) {
     return null;
   return { monthly: v.slice(0, 2), targets: v.slice(2) };
 }
-export function purchase(budget, price) {
-  if (!budget) return { units: 0, spent: 0, left: 0 };
+export function fractionalUnits(budget, price) {
+  if (!budget) return 0;
   if (!(price > 0)) return null;
-  return { units: budget / price, spent: budget, left: 0 };
+  return budget / price;
 }
 export function allocation(rows, targets, overrides, spent) {
   const value = sum(rows.map((a) => a.value || 0)),
@@ -85,12 +84,4 @@ export function monthAfter(date, offset) {
   const d = new Date(date.slice(0, 7) + "-01");
   d.setUTCMonth(d.getUTCMonth() + offset);
   return d.toISOString().slice(0, 7);
-}
-export function fiscalPlan(first, today) {
-  const year = Number(today.slice(0, 4)) + (today.slice(5, 7) > "06" ? 1 : 0);
-  const start = Math.max(
-    (year - 1) * 12 + 7,
-    Number(first.slice(0, 4)) * 12 + Number(first.slice(5)),
-  );
-  return { year, count: Math.max(0, year * 12 + 7 - start) };
 }

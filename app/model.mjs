@@ -1,13 +1,4 @@
 import { breakdown, labels } from "./exposure.mjs";
-export const regions = [
-  "United States",
-  "Australia",
-  "Asia ex-AU",
-  "Europe / UK",
-  "Other",
-  "Unassigned",
-  "Metals",
-];
 export const sum = (a) => a.reduce((s, n) => s + n, 0);
 export function positions({ assets, trades }) {
   const keys = new Set();
@@ -115,9 +106,11 @@ export async function workbook(file, read) {
         cost: r[15] ?? (r[9] != null ? r[9] * units : null),
         price: r[8] || (units && r[3] ? r[3] / units : null),
         source: r[8] ? "Workbook" : "Saved estimate",
-        weights: regions
-          .slice(0, 5)
-          .map((_, i) => +(100 * (w?.[i + 1] || 0)).toFixed(6)),
+        // Workbook columns B–F: US, Australia, Asia, Europe, Other.
+        weights: Array.from(
+          { length: 5 },
+          (_, i) => +(100 * (w?.[i + 1] || 0)).toFixed(6),
+        ),
       };
     });
   for (const r of m.slice(4, 6))

@@ -26,7 +26,7 @@ test("December distribution paid in January crosses the boundary", () => {
     ["2028", 0, true],
   ]) {
     const r = rangeFor(yr, today);
-    assert.equal(estimate(data, feed, today, 2028, r).annual, expected);
+    assert.equal(estimate(data, feed, r).annual, expected);
     assert.equal(within("2028-01-01", r), paid);
   }
 });

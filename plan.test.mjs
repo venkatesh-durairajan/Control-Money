@@ -1,11 +1,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { allocation, purchase, preset, growth } from "./app/plan.mjs";
+import {
+  allocation,
+  fractionalUnits,
+  monthAfter,
+  preset,
+  growth,
+} from "./app/plan.mjs";
 test("fractional units use the full budget", () => {
-  assert.deepEqual(purchase(103, 25), { units: 4.12, left: 0, spent: 103 });
-  assert.equal(purchase(10, 25).units, 0.4);
-  assert.equal(purchase(1500, 38.9).spent + purchase(700, 31.7).spent, 2200);
-  assert.equal(purchase(50, 0), null);
+  assert.equal(fractionalUnits(103, 25), 4.12);
+  assert.equal(fractionalUnits(10, 25), 0.4);
+  assert.equal(fractionalUnits(0, 0), 0);
+  assert.equal(fractionalUnits(50, 0), null);
+  const plan = allocation([], [55, 20, 10, 10, 5], {}, [1500, 700]);
+  assert.equal(
+    plan.buckets.reduce((n, b) => n + b.flow, 0),
+    2200,
+  );
 });
 test("no allocation timing until unknown exposure resolved", () => {
   const row = { id: "ABC", value: 1000, weights: [60, 0, 40] };
@@ -30,10 +41,7 @@ test("reject invalid target totals", () => {
   assert.equal(preset("#plan=1,1,30,30,30,10,10"), null);
   assert.ok(preset("#plan=1,1,20,20,20,20,20"));
 });
-import { monthAfter, fiscalPlan } from "./app/plan.mjs";
-test("December start rolls to January and six remaining contributions", () => {
+test("December start rolls to January", () => {
   const first = monthAfter("2026-12-25", 1);
   assert.equal(first, "2027-01");
-  assert.deepEqual(fiscalPlan(first, "2026-12-25"), { year: 2027, count: 6 });
-  assert.equal(fiscalPlan(first, "2027-07-01").count, 12);
 });

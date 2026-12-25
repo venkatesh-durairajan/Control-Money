@@ -108,13 +108,13 @@ export default function Dividends({ data, save, cash, busy, db, Field }) {
   }
   const calendar = <Calendar {...{ data, save, ids, today, cash, busy }} />;
   const previewOnly = start < firstYear;
-  const stats = range ? estimate(data, feed, today, start, range) : null;
+  const stats = range ? estimate(data, feed, range) : null;
   const previous =
     range &&
     Number(mode) > firstYear &&
     range.from > prior(prior(prior(prior(today)))) &&
     !(feed?.short?.length || stats?.missing.length)
-      ? estimate(data, feed, today, start, {
+      ? estimate(data, feed, {
           from: prior(range.from),
           to: prior(range.to),
         })

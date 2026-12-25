@@ -19,7 +19,7 @@ export function windowed(history, range, until = day()) {
   const from = range === "All" ? "" : start.toISOString().slice(0, 10);
   return history.filter((h) => h.date >= from && h.date <= until);
 }
-export function snapshot(d, now = new Date()) {
+function snapshot(d, now = new Date()) {
   const date = day(now);
   const rows = positions({
     ...d,

@@ -19,7 +19,6 @@ a,
 header strong,
 .key,
 .mix,
-.bar,
 .overlay {
   display: flex;
   align-items: center;
@@ -76,8 +75,7 @@ a:hover,
 button:disabled {
   opacity: 0.5;
 }
-.primary,
-.bar > div > div {
+.primary {
   background: #12725b;
   color: white;
 }
@@ -173,8 +171,7 @@ form {
 .mix > div + div {
   flex: 1;
 }
-.key,
-.bar {
+.key {
   font-size: 13px;
   margin: 10px 0;
 }
@@ -186,20 +183,6 @@ i {
   height: 10px;
   width: 10px;
   border-radius: 3px;
-}
-.bar {
-  justify-content: space-between;
-  margin: 21px 0;
-}
-.bar > div {
-  width: 58%;
-  margin-left: auto;
-  background: #edf2ef;
-  border-radius: 8px;
-}
-.bar > div > div {
-  height: 9px;
-  border-radius: 8px;
 }
 .table {
   overflow: auto;
@@ -312,9 +295,6 @@ input[hidden] {
   }
   .mix {
     gap: 12px;
-  }
-  .bar > div {
-    width: 40%;
   }
   header strong {
     font-size: 17px;
