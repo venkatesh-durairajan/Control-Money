@@ -1,0 +1,135 @@
+export const regions = [
+  "United States",
+  "Australia",
+  "Asia ex-AU",
+  "Europe / UK",
+  "Other",
+  "Unassigned",
+  "Metals",
+];
+export const sum = (a) => a.reduce((s, n) => s + n, 0);
+export function positions({ assets, trades }) {
+  const keys = new Set();
+  const rows = assets.map((a) => {
+    const { id, units, cost, price, weights } = a;
+    if (
+      !/^[A-Z0-9-]{1,14}$/.test(id) ||
+      keys.has(id) ||
+      ![units, ...weights].every((n) => Number.isFinite(n) && n >= 0) ||
+      sum(weights) > 100.00001 ||
+      [cost, price].some((n) => n != null && (!Number.isFinite(n) || n < 0))
+    )
+      throw Error(
+        "Check ticker, quantities, cost and regional weights (maximum 100%).",
+      );
+    keys.add(id);
+    return { ...a };
+  });
+  for (const t of [...trades].sort((a, b) => a.date.localeCompare(b.date))) {
+    const a = rows.find((r) => r.id === t.id);
+    if (
+      !a ||
+      !["Buy", "Sell"].includes(t.action) ||
+      !t.date ||
+      !(t.units > 0 && t.price > 0 && t.fee >= 0)
+    )
+      throw Error("Invalid transaction or missing holding");
+    if (t.action === "Buy") {
+      a.cost =
+        a.units && a.cost == null
+          ? null
+          : (a.cost || 0) + t.units * t.price + t.fee;
+      a.units += t.units;
+    } else {
+      if (t.units > a.units + 1e-9)
+        throw Error("Sale exceeds available units on " + t.date);
+      if (a.cost != null) a.cost *= Math.max(0, 1 - t.units / a.units);
+      a.units = Math.max(0, a.units - t.units);
+      if (a.units < 1e-9) {
+        a.units = 0;
+        a.cost = 0;
+      }
+    }
+  }
+  return rows.map((a) => {
+    const value = !a.units ? 0 : a.price > 0 ? a.units * a.price : null;
+    return {
+      ...a,
+      value,
+      gain: value == null || a.cost == null ? null : value - a.cost,
+    };
+  });
+}
+export function summary(rows) {
+  const known = rows.filter((r) => r.gain != null);
+  const value = sum(rows.map((r) => r.value || 0)),
+    cost = sum(known.map((r) => r.cost)),
+    gain = sum(known.map((r) => r.gain));
+  const mix = regions.map((name, i) => ({
+    name,
+    value: sum(
+      rows.map(
+        (r) =>
+          (r.value || 0) *
+          (r.type === "Metal"
+            ? +(i === 6)
+            : i === 5
+              ? Math.max(0, 100 - sum(r.weights)) / 100
+              : (r.weights[i] || 0) / 100),
+      ),
+    ),
+  }));
+  return { value, cost, gain, mix };
+}
+export async function workbook(file, read) {
+  const [h, c, m, t] = await Promise.all(
+    ["Holdings", "Country Allocation", "Metals Holdings", "Transactions"].map(
+      (sheet) => read(file, { sheet }),
+    ),
+  );
+  const assets = h
+    .slice(4, 23)
+    .filter((r) => r[0])
+    .map((r) => {
+      const units = r[4] || 0,
+        w = c.find((x) => x[0] === r[0]);
+      return {
+        id: r[0],
+        name: r[1],
+        type: r[2],
+        units,
+        cost: r[15] || (r[9] > 0 ? r[9] * units : null),
+        price: r[8] || (units && r[3] ? r[3] / units : null),
+        source: r[8] ? "Workbook" : "Saved estimate",
+        weights: regions
+          .slice(0, 5)
+          .map((_, i) => +(100 * (w?.[i + 1] || 0)).toFixed(6)),
+      };
+    });
+  for (const r of m.slice(4, 6))
+    if (r[1])
+      assets.push({
+        id: r[0].toUpperCase(),
+        name: r[0],
+        type: "Metal",
+        units: r[1],
+        cost: r[2],
+        price: r[5] || null,
+        source: "Workbook",
+        weights: [],
+      });
+  const trades = t
+    .slice(4)
+    .filter((r) => r[1])
+    .map((r) => ({
+      date: new Date(r[0]).toISOString().slice(0, 10),
+      id: r[1],
+      action: r[2],
+      units: r[3],
+      price: r[4],
+      fee: r[5] || 0,
+      notes: r[7] || "",
+    }));
+  if (!assets.length) throw Error("No holdings in workbook");
+  return { assets, trades };
+}
