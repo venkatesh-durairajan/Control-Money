@@ -14,22 +14,37 @@ export function events(id, result) {
 }
 export async function distributions(ids) {
   const missing = [],
-    items = [];
+    items = [],
+    short = [];
   await Promise.all(
     ids.map(async (id) => {
       try {
-        const res = await fetch(
-          "https://query1.finance.yahoo.com/v8/finance/chart/" +
-            id +
-            ".AX?interval=1d&range=1y&events=div",
-          { signal: AbortSignal.timeout(7000), next: { revalidate: 86400 } },
-        );
-        if (!res.ok) throw Error();
-        items.push(...events(id, (await res.json()).chart.result[0]));
+        const load = async (years) => {
+          const res = await fetch(
+            "https://query1.finance.yahoo.com/v8/finance/chart/" +
+              id +
+              ".AX?interval=1d&range=" +
+              years +
+              "y&events=div",
+            { signal: AbortSignal.timeout(7000), next: { revalidate: 86400 } },
+          );
+          if (!res.ok) throw Error();
+          return events(id, (await res.json()).chart.result[0]);
+        };
+        try {
+          items.push(...(await load(5)));
+        } catch {
+          items.push(...(await load(1)));
+          short.push(id);
+        }
       } catch {
         missing.push(id);
       }
     }),
   );
-  return { missing, items: items.sort((a, b) => b.ex.localeCompare(a.ex)) };
+  return {
+    missing,
+    short,
+    items: items.sort((a, b) => b.ex.localeCompare(a.ex)),
+  };
 }

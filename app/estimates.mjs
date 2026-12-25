@@ -1,5 +1,5 @@
 import { positions, sum } from "./model.mjs";
-export function estimate(data, feed, today, start) {
+export function estimate(data, feed, today, start, range) {
   const holdings = positions(data).filter((a) => a.type !== "Metal");
   const missing = holdings
     .filter((a, i) => i >= 30 || feed?.missing.includes(a.id))
@@ -12,7 +12,10 @@ export function estimate(data, feed, today, start) {
   const items = feed.items
     .filter(
       (e) =>
-        e.ex > since && e.ex <= today && available.some((a) => a.id === e.id),
+        (range
+          ? e.ex >= range.from && e.ex <= range.to
+          : e.ex > since && e.ex <= today) &&
+        available.some((a) => a.id === e.id),
     )
     .map((e) => {
       const row = positions({

@@ -27,10 +27,12 @@ For unattended snapshots, Vercel Cron calls /api/daily daily at 08:00 UTC (18:00
 
 ## Dividend reinvestment
 
-Opening Dividends requests the prior year of ASX distributions from Yahoo Finance where available. The feed is indicative only. Use the issuer statement to confirm the ex-date, payment or issue date, dividend, allocation, credits and remaining balance. Select income only for allocations already reflected in opening holdings. Otherwise units and issue cost are added through one DRP transaction with zero external cash flow. Removing that transaction removes the linked statement. The app uses one statement per ticker and ex-date. Earlier daily snapshots are not recalculated.
+Opening Dividends requests up to five years of ASX distributions from Yahoo Finance where available. The feed is indicative only. Use the issuer statement to confirm the ex-date, payment or issue date, dividend, allocation, credits and remaining balance. Select income only for allocations already reflected in opening holdings. Otherwise units and issue cost are added through one DRP transaction with zero external cash flow. Removing that transaction removes the linked statement. The app uses one statement per ticker and ex-date. Earlier daily snapshots are not recalculated.
 
 ### Estimates and statement import
 
-Dividend estimates use historical ex-dates from Yahoo and the units before each ex-date. Opening balances are assumed to have been held throughout the trailing year. Yield applies those rates to current equity units and market value. Neither metric is a forecast. Confirmed payments use payment or issue dates and can overlap estimates.
+Dividend estimates use historical ex-dates from Yahoo and the units before each ex-date. Opening balances are assumed to have been held throughout the selected period. Yield applies those rates to current equity units and market value. Neither metric is a forecast. Confirmed payments use payment or issue dates and can overlap estimates.
 
 Import one unlocked text-based DRP PDF at a time (12 MB and 12 pages maximum). PDF.js runs in the browser. Common Australian labels and dates are matched to editable fields. Scans and some registry layouts require manual entry. Verify all fields including dates, credits and unit allocation before confirming. Only confirmed statement fields are saved.
+
+Dividends defaults to the Australian financial year starting 1 July, through today in Sydney. Choose an earlier year, the last 12 months, all available dates or an inclusive custom interval. The same dates one year earlier provide the comparison. The chart shows the full July–June axis for FY selections. Remaining months are muted. Yield is for the period and is not annualised. The breakdown of confirmed amounts and franking credits is for reconciliation with statements.
