@@ -12,7 +12,7 @@ By default data stays in local storage for this browser and origin. Anyone using
 
 1. Create a Supabase project, run schema.sql once and invite your email. Disable public signups.
 2. Set the Supabase Auth site URL to the deployment URL. Configure NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local or Vercel. Never use a service role key.
-3. Import this repository as a Next.js project on Vercel, configure the variables, build and sign in via email. Import the workbook again after switching storage. Each account has one portfolio. Reload if a concurrent save is detected.
+3. Import this repository as a Next.js project on Vercel, configure the variables, build and use Set or reset password with your existing invited email, then sign in with email and password. Import the workbook again after switching storage. Each account has one portfolio. Reload if a concurrent save is detected.
 4. The refresh endpoint requires a verified Supabase session. Opening the app fetches quotes in memory. Use Refresh to save updated prices. Optionally set METALS_API_KEY server-side for Metals.dev AUD bids. Yahoo ASX quotes may be delayed or unavailable. Refresh sends symbols to the server and retains previously entered prices on failure. Check source labels. Use Edit to enter a manual price.
 
 ## Accounting

@@ -25,8 +25,27 @@ import { weights, names, labels, breakdown, tracked } from "./exposure.mjs";
 import { validWeights, funds } from "./plan.mjs";
 import { positions, summary, sum, workbook } from "./model.mjs";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+import Login from "./Login";
+const browser = typeof window !== "undefined";
+const callback = new URLSearchParams(browser ? location.hash.slice(1) : "");
+const recovering = callback.get("type") === "recovery";
+const expired = callback.has("error");
+const storage = browser ? {
+  getItem(key) {
+    return sessionStorage.getItem(key) ?? localStorage.getItem(key);
+  },
+  setItem(key, value) {
+    const remember = localStorage.getItem("cm-remember") === "yes";
+    (remember ? sessionStorage : localStorage).removeItem(key);
+    (remember ? localStorage : sessionStorage).setItem(key, value);
+  },
+  removeItem(key) {
+    sessionStorage.removeItem(key);
+    localStorage.removeItem(key);
+  },
+} : undefined;
 const db = url
-  ? createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
+  ? createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { storage, storageKey: "cm-password-session" } })
   : null;
 const empty = { assets: [], trades: [] };
 const nav = [
@@ -88,14 +107,20 @@ function Field({
   );
 }
 export default function Home() {
-  const [user, login] = useState(null);
+  const [user, login] = useState(undefined);
+  const [recovery, setRecovery] = useState(recovering);
   useEffect(() => {
     if (!db) return;
-    const { data } = db.auth.onAuthStateChange((_, s) =>
-      login(s?.user?.id || null),
-    );
+    const { data } = db.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") setRecovery(true);
+      if (event === "SIGNED_OUT" || (event === "INITIAL_SESSION" && !session)) setRecovery(false);
+      login(session?.user?.id || null);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
+  if (db && user === undefined) return <main className="welcome">Loading…</main>;
+  if (db && (!user || recovery))
+    return <Login key={recovery ? "reset" : "login"} auth={db.auth} recovery={recovery} expired={expired} done={() => setRecovery(false)} />;
   return <Portfolio key={user || "guest"} user={user} />;
 }
 function Portfolio({ user }) {
@@ -354,42 +379,7 @@ function Portfolio({ user }) {
           <strong>
             <ChartNoAxesCombined /> Control Money
           </strong>
-          {db && !user && (
-            <>
-              <h1>Welcome back</h1>
-              <div>
-                Enter your invited email address to receive a secure sign-in
-                link.
-              </div>
-            </>
-          )}
-          {db && !user ? (
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                wait(true);
-                say("");
-                try {
-                  const { error } = await db.auth.signInWithOtp({
-                    email: e.target.email.value,
-                    options: { shouldCreateUser: false },
-                  });
-                  say(error?.message || "Check your email for a sign-in link.");
-                } catch {
-                  say("Unable to send link. Please try again.");
-                } finally {
-                  wait(false);
-                }
-              }}
-            >
-              <Field type="email" label="Email" name="email" />
-              <button className="primary" disabled={busy}>
-                {busy ? "Sending…" : "Send sign-in link"}
-              </button>
-            </form>
-          ) : (
-            "Loading portfolio…"
-          )}
+          Loading portfolio…
           <div role="status">{msg}</div>
         </section>
       </main>

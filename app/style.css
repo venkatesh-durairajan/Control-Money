@@ -601,3 +601,5 @@ td .award {
 .mix .key i {
   flex-shrink: 0;
 }
+.welcome .remember { display:flex; align-items:center; gap:8px; }
+.welcome .remember input { width:18px; height:18px; padding:0; }
