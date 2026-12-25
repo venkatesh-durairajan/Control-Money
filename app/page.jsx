@@ -41,7 +41,8 @@ const cash = (n) =>
     : n.toLocaleString("en-AU", { style: "currency", currency: "AUD" });
 const pct = (n) => (Number.isFinite(n) ? (100 * n).toFixed(2) + "%" : "—");
 const tone = (n) => (n > 0 ? "up" : n < 0 ? "down" : "");
-const today = () => new Date().toISOString().slice(0, 10);
+import { day as today, record, persist, quoted, complete } from "./history.mjs";
+import Performance from "./Performance";
 function Field({
   label,
   name,
@@ -82,7 +83,8 @@ function Portfolio({ user }) {
     [edit, open] = useState(null),
     [msg, say] = useState(""),
     [busy, wait] = useState(false);
-  const file = useRef();
+  const file = useRef(),
+    saved = useRef(null);
   useEffect(() => {
     if (!db) {
       try {
@@ -121,19 +123,19 @@ function Portfolio({ user }) {
         .maybeSingle()
         .then(({ data, error }) => {
           if (error) return say(error.message);
-          set(data?.payload || empty);
+          saved.current = data?.payload || null;
+          set(saved.current || empty);
           start(true);
         });
   }, [user]);
-  async function save(d, note = "") {
+  async function save(d, note = "", capture = true) {
     try {
       positions(d);
+      if (capture) d = record(d);
       wait(true);
       if (db) {
-        const { error } = await db
-          .from("portfolios")
-          .upsert({ owner: user, payload: d });
-        if (error) throw error;
+        d = await persist(db, user, saved.current, d);
+        saved.current = d;
       } else localStorage.setItem("portfolio", JSON.stringify(d));
       set(d);
       open(null);
@@ -152,6 +154,19 @@ function Portfolio({ user }) {
       const d = f.name.endsWith(".json")
         ? JSON.parse(await f.text())
         : await workbook(f, (await import("read-excel-file")).default);
+      if (
+        d.history !== undefined &&
+        (!Array.isArray(d.history) ||
+          d.history.some(
+            (h) =>
+              !h ||
+              !/^\d{4}-\d{2}-\d{2}$/.test(h.date) ||
+              !Number.isFinite(Date.parse(h.date)) ||
+              !Number.isFinite(h.value) ||
+              [h.cost, h.gain].some((n) => n != null && !Number.isFinite(n)),
+          ))
+      )
+        throw Error("Invalid snapshot history");
       const rows = positions(d);
       if (
         confirm(
@@ -159,7 +174,7 @@ function Portfolio({ user }) {
             rows.length +
             " positions worth " +
             cash(summary(rows).value) +
-            "? This replaces your current portfolio.",
+            "? This replaces your current portfolio and its history.",
         )
       )
         await save(
@@ -190,22 +205,33 @@ function Portfolio({ user }) {
       if (!res.ok) throw Error();
       const q = await res.json();
       const missed = data.assets.filter((a) => !q[a.id]).map((a) => a.id);
-      const updated = {
-        ...data,
-        assets: data.assets.map((a) => ({ ...a, ...q[a.id] })),
-      };
+      const updated = quoted(data, q);
       const note = missed.length
         ? "Quotes unavailable for " +
           missed.join(", ") +
           ". Kept previous prices."
         : "Prices refreshed. Quotes may be delayed.";
-      // Opening another tab must never overwrite saved trades.
       if (auto) {
-        set(updated);
+        const next = complete(data, q) ? record(updated) : updated;
+        if (
+          next.history !== data.history &&
+          JSON.stringify(next.history) !== JSON.stringify(data.history)
+        ) {
+          const stored = await persist(db, user, saved.current, {
+            ...saved.current,
+            history: next.history,
+          });
+          saved.current = stored;
+          next.revision = stored.revision;
+        }
+        set(next);
         say(note);
-      } else await save(updated, note);
-    } catch {
-      say("Refresh failed. Previous prices retained.");
+      } else await save(updated, note, complete(data, q));
+    } catch (e) {
+      say(
+        "Refresh failed. Reload to retry. " +
+          (e.message?.includes("elsewhere") ? e.message : ""),
+      );
     } finally {
       wait(false);
     }
@@ -421,6 +447,7 @@ function Portfolio({ user }) {
             ))}
           </div>
         )}
+        {page === 0 && <Performance history={data.history} cash={cash} />}
         {(page === 0 || page === 3) && value > 0 && (
           <div className="charts">
             <section>
@@ -683,6 +710,7 @@ function Portfolio({ user }) {
                     label="Trade date"
                     name="date"
                     value={today()}
+                    max={today()}
                   />
                   <label>
                     Investment

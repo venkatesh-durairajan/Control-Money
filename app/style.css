@@ -385,3 +385,46 @@ td .award {
   font-size: 12px;
   margin-top: 5px;
 }
+.performance .line {
+  margin-bottom: 14px;
+}
+.performance h2 {
+  margin: 0;
+}
+.performance b {
+  display: block;
+  font-size: 18px;
+  margin: 6px 0;
+}
+.performance svg {
+  width: 100%;
+  height: 176px;
+  overflow: visible;
+  touch-action: pan-y;
+}
+.periods {
+  display: flex;
+  gap: 2px;
+  background: #f2f6f4;
+  border-radius: 9px;
+  padding: 3px;
+}
+.periods button {
+  border: 0;
+  background: none;
+  padding: 8px clamp(5px, 1vw, 12px);
+  font-size: 12px;
+}
+.periods button[aria-pressed="true"] {
+  background: #125848;
+  color: white;
+}
+.performance details {
+  margin-top: 14px;
+  overflow: auto;
+}
+.performance summary {
+  cursor: pointer;
+  color: #116451;
+  font-weight: bold;
+}
