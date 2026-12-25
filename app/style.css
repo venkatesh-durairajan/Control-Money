@@ -619,3 +619,33 @@ select.holdingChoice {
   color: #165443;
   font-size: 12px;
 }
+
+.progressRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 22px;
+}
+.progressRow b, .progressRow progress {
+  display: block;
+  margin: 9px 0;
+  width: 100%;
+  accent-color: #126957;
+}
+.progressRow b { font-size: 19px; }
+.mix button.key {
+  width: 100%;
+  justify-content: flex-start;
+  border: none;
+  padding: 6px;
+  margin: 1px 0;
+  font-weight: 400;
+}
+.mix button.key[aria-pressed=true] { background: #dbefe6; }
+.ring .symbol { font-size: 16px; max-width: 9ch; overflow-wrap: anywhere; }
+.holdingDetail {
+  margin: 12px 0;
+  padding: 10px;
+  font-size: 13px;
+  border-radius: 8px;
+  background: #eff7f4;
+}

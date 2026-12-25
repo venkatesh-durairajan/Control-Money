@@ -86,13 +86,14 @@ const colors = [
   "#ce9353",
   "#95a9bc",
 ];
-const cash = (n) =>
+const formatCash = (n) =>
   n == null
     ? "—"
     : n.toLocaleString("en-AU", { style: "currency", currency: "AUD" });
 const pct = (n) => (Number.isFinite(n) ? (100 * n).toFixed(2) + "%" : "—");
 const tone = (n) => (n > 0 ? "up" : n < 0 ? "down" : "");
 import { day as today, record, persist, refreshPortfolio } from "./history.mjs";
+import { dailyReturn, openingCagr } from "./dashboard.mjs";
 import Performance from "./Performance";
 function Field({
   label,
@@ -154,6 +155,10 @@ export default function Home() {
   return <Portfolio key={user || "guest"} user={user} />;
 }
 function Portfolio({ user }) {
+  const [privacy, hide] = useState(false);
+  const [selected, select] = useState(null);
+  const [hover, preview] = useState(null);
+  const cash = privacy ? () => "••••" : formatCash;
   const [data, set] = useState(empty),
     [ready, start] = useState(false),
     [page, go] = useState(0),
@@ -330,6 +335,7 @@ function Portfolio({ user }) {
         type: x.type,
         group: x.group,
         units: +x.units,
+        purchaseDate: x.purchaseDate || null,
         cost: x.cost === "" ? null : +x.cost,
         price: +x.price || null,
         source: "Manual",
@@ -397,6 +403,11 @@ function Portfolio({ user }) {
     return save({ ...data, assets }, id + " moved to " + group + ".", false);
   }
 
+  const date = today();
+  const daily = dailyReturn(data.history, data.trades, date);
+  const active = rows.find(a => a.id === (hover ?? selected));
+  const estimates = new Map(data.assets.map(a => [a.id, openingCagr(a, date)]));
+  const complete = owned > 0 && rows.every(a => !a.units || a.value != null);
   const allocation = rows
     .filter((a) => a.value)
     .sort((a, b) => b.value - a.value);
@@ -407,6 +418,7 @@ function Portfolio({ user }) {
     const angle = (start + end) * 1.8;
     return {
       id: a.id,
+      start, size: end - start,
       stop: colors[i % colors.length] + " " + start + "% " + end + "%",
       angle,
       flip: angle > 90 && angle < 270,
@@ -440,6 +452,7 @@ function Portfolio({ user }) {
             return (
               <button
                 key={n}
+                disabled={privacy && i !== 0}
                 className={page === i ? "active" : ""}
                 onClick={() => go(i)}
               >
@@ -466,6 +479,12 @@ function Portfolio({ user }) {
         <div className="line">
           <h1>{page ? nav[page] : "Portfolio overview"}</h1>
           <div className="actions">
+            {page === 0 && (
+              <button aria-pressed={privacy} onClick={() => hide(!privacy)}>
+                {privacy ? "Show amounts" : "Hide amounts"}
+              </button>
+            )}
+            {!privacy && <>
             <input
               hidden
               ref={file}
@@ -505,9 +524,11 @@ function Portfolio({ user }) {
               <Plus />
               {page === 2 ? "Record trade" : "Add holding"}
             </button>
+            </>}
           </div>
         </div>
-        {msg && (
+        {privacy && <small>Privacy mode · Show amounts to access other tabs and holding details.</small>}
+        {!privacy && msg && (
           <p className="notice" role="status">
             {msg}
             <button aria-label="Dismiss" onClick={() => say("")}>
@@ -545,18 +566,37 @@ function Portfolio({ user }) {
           </div>
         )}
         {page === 0 && (
+          <>
+          <section className="progressRow">
+            <div>
+              <strong>Daily gain / loss</strong>
+              <b className={tone(daily?.gain)}>
+                {daily ? cash(daily.gain) + " · " + pct(daily.rate) : "—"}
+              </b>
+              <small>{daily ? "Since yesterday’s Sydney snapshot" : "Needs snapshots for today and yesterday in Sydney"}</small>
+            </div>
+            {!privacy && [250000, 500000, 1000000].map(goal => (
+              <div key={goal}>
+                <strong>{goal === 1000000 ? "$1M" : "$" + goal / 1000 + "K"} milestone</strong>
+                <progress aria-label={formatCash(goal)} max={goal} value={complete ? Math.min(value, goal) : 0} />
+                <small>{!complete ? "Awaiting complete valuation" : value >= goal ? "Reached" : pct(value / goal) + " · " + cash(goal - value) + " to go"}</small>
+              </div>
+            ))}
+          </section>
           <Performance
             trades={data.trades}
             scheduled={data.lastScheduled}
             history={data.history}
             cash={cash}
           />
+          </>
         )}
         {(page === 0 || page === 3) && rows.length > 0 && (
           <div className="charts">
             <section>
               <h2>Holdings mix</h2>
-              <div className="mix">
+              <div className="mix" onMouseLeave={() => preview(null)}>
+
                 <div
                   className="ring"
                   style={{
@@ -566,11 +606,24 @@ function Portfolio({ user }) {
                   }}
                 >
                   <svg viewBox="0 0 212 212" aria-hidden="true">
+                    {slices.map(({ id, start, size }) => (
+                      <circle key={id} cx="106" cy="106" r="84.8" pathLength="100"
+                        transform="rotate(-90 106 106)" fill="none"
+                        stroke={active?.id === id ? "#ffffff45" : "transparent"}
+                        strokeWidth="42.4" strokeDasharray={size + " " + (100 - size)}
+                        strokeDashoffset={-start} pointerEvents="visiblePainted"
+                        style={{cursor:"pointer"}}
+                        onMouseEnter={() => preview(id)}
+                        onMouseLeave={() => preview(null)}
+                        onClick={() => { preview(null); select(selected === id ? null : id); }}
+                      />
+                    ))}
                     {slices.map(({ id, angle, flip, fits }, i) =>
                       fits ? (
                         <text
                           key={id}
                           transform={`translate(106 106) rotate(${angle}) translate(0 -84) rotate(${flip ? 180 : 0})`}
+                          pointerEvents="none"
                           textAnchor="middle"
                           dominantBaseline="central"
                           fill={i % colors.length === 0 ? "white" : "#081d1a"}
@@ -581,13 +634,17 @@ function Portfolio({ user }) {
                     )}
                   </svg>
                   <strong>
-                    {rows.length}
-                    <small>Tracked</small>
+                    {active ? <span className="symbol">{active.id}<small>{pct(active.value == null ? null : active.value / value)}</small></span> :
+                      <>{rows.length}<small>Tracked</small></>}
                   </strong>
                 </div>
                 <div>
                   {sorted.map((a, i) => (
-                    <div className="key" key={a.id}>
+                    <button className="key" key={a.id}
+                      aria-pressed={selected === a.id}
+                      onMouseEnter={() => preview(a.id)}
+                      onMouseLeave={() => preview(null)}
+                      onClick={() => { preview(null); select(selected === a.id ? null : a.id); }}>
                       <i
                         style={{
                           background: a.value ? colors[i % 8] : "#cbd6d4",
@@ -601,9 +658,14 @@ function Portfolio({ user }) {
                             ? "—"
                             : pct(a.value / value)}
                       </span>
-                    </div>
+                    </button>
                   ))}
                 </div>
+              </div>
+              <div className="holdingDetail" aria-live="polite">
+                {active ? <><b>{active.id}</b> · Value {cash(active.value)} · Gain {cash(active.gain)}
+                  {active.units > 0 && estimates.get(active.id) != null && " · Est. opening CAGR " + pct(estimates.get(active.id))}
+                </> : "Hover or tap a slice or ticker to see its value and gain."}
               </div>
               <small>
                 {owned} owned · {watch.length} with zero units
@@ -646,7 +708,7 @@ function Portfolio({ user }) {
             </section>
           </div>
         )}
-        {page === 7 ? (
+        {privacy ? null : page === 7 ? (
           <Reports data={data} cash={cash} />
         ) : page === 6 ? (
           <Planner
@@ -848,7 +910,11 @@ function Portfolio({ user }) {
                             <td>
                               <strong>{cash(a.value)}</strong>
                             </td>
-                            <td className={tone(a.gain)}>{cash(a.gain)}</td>
+                            <td className={tone(a.gain)}>{cash(a.gain)}
+                              {a.units > 0 && estimates.get(a.id) != null && (
+                                <small>Est. opening CAGR {pct(estimates.get(a.id))}</small>
+                              )}
+                            </td>
                             <td className={tone(a.gain)}>
                               {a.cost && a.gain != null
                                 ? pct(a.gain / a.cost)
@@ -998,6 +1064,11 @@ function Portfolio({ user }) {
                     value={edit.cost}
                     optional
                   />
+                  <Field label="Purchase date (optional)" type="date" name="purchaseDate"
+                    value={edit.purchaseDate} max={today()} optional />
+                  <small>Estimated opening CAGR treats all opening units as bought on this date.
+                    It uses the latest price after at least one year and excludes later trades and dividends.
+                    Approximate dates give approximate results.</small>
                   <Field
                     label="Latest price per unit or oz"
                     name="price"
