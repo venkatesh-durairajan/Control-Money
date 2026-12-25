@@ -401,17 +401,20 @@ function Portfolio({ user }) {
     .filter((a) => a.value)
     .sort((a, b) => b.value - a.value);
   let end = 0;
-  const gradient = allocation
-    .map(
-      (a, i) =>
-        colors[i % 8] +
-        " " +
-        end +
-        "% " +
-        (end += (100 * a.value) / value) +
-        "%",
-    )
-    .join(",");
+  const slices = allocation.map((a, i) => {
+    const start = end;
+    end += (100 * a.value) / value;
+    const angle = (start + end) * 1.8;
+    return {
+      id: a.id,
+      stop: colors[i % colors.length] + " " + start + "% " + end + "%",
+      angle,
+      flip: angle > 90 && angle < 270,
+      // Allow room for the ticker and padding along the arc at the label baseline.
+      fits: (end - start) * 4.75 >= a.id.length * 8.5 + 5,
+    };
+  });
+  const gradient = slices.map((slice) => slice.stop).join(",");
   if (!ready)
     return (
       <main className="welcome">
@@ -562,6 +565,21 @@ function Portfolio({ user }) {
                       : "#dfe9e6",
                   }}
                 >
+                  <svg viewBox="0 0 212 212" aria-hidden="true">
+                    {slices.map(({ id, angle, flip, fits }, i) =>
+                      fits ? (
+                        <text
+                          key={id}
+                          transform={`translate(106 106) rotate(${angle}) translate(0 -84) rotate(${flip ? 180 : 0})`}
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          fill={i % colors.length === 0 ? "white" : "#081d1a"}
+                        >
+                          {id}
+                        </text>
+                      ) : null,
+                    )}
+                  </svg>
                   <strong>
                     {rows.length}
                     <small>Tracked</small>
