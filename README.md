@@ -39,6 +39,6 @@ Dividends tracks Sydney calendar years from 1 January 2027. Confirmed amounts us
 
 ## Planner
 
-Save targets and contributions in your own portfolio. New plans begin next month on the Sydney calendar. The fiscal-year budget includes planned months from the first contribution through June, capped at twelve. Projections roll forward from today's portfolio value. Plans never create actual trades.
+Save targets and contributions in your own portfolio. Tracking begins January 2027. Buys count at units times price excluding brokerage. Each fund and month has a separate target. The first plan sets the baseline and later edits apply from the current Sydney month. Projections roll forward from today's portfolio value. Plans never create actual trades.
 
 Planner, Overview and Exposure share market classifications. Zero-unit holdings remain tracked and have no impact on allocation. Enter fund splits from issuer factsheets for mixed holdings. Treat EXUS and BEMG as editable developed ex-US/Australia and emerging proxies. The gap compares current dollars to the current target. The alternative contribution distributes the full budget across positive shortfalls at the post-contribution total. Timing uses the fixed whole-unit plan, excludes unused cash, and checks all targets within one percentage point for 360 months. Growth scenarios use the full budget, constant effective annual returns and end-of-month deposits.

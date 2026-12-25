@@ -1,5 +1,7 @@
 import { day } from "./history.mjs";
-import { monthAfter, fiscalPlan } from "./plan.mjs";
+import Contributions from "./Contributions";
+import { schedule, firstMonth } from "./contributions.mjs";
+import { monthAfter } from "./plan.mjs";
 const prettyMonth = (m) =>
   new Date(m + "-01").toLocaleDateString("en-AU", {
     month: "long",
@@ -152,7 +154,7 @@ function Growth({ value, monthly, cash }) {
 }
 export default function Planner({ rows, data, save, db, busy, cash }) {
   const [p, set] = useState(() => ({
-    first: monthAfter(day(), 1),
+    first: firstMonth,
     ...{ monthly: [0, 0], targets: [0, 0, 0, 0, 0], mix: {} },
     ...data.plan,
     ...preset(location.hash),
@@ -188,7 +190,8 @@ export default function Planner({ rows, data, save, db, busy, cash }) {
     };
   }, [db]);
   const { targets, monthly, mix } = p;
-  const fy = fiscalPlan(p.first, day());
+  const today = day();
+  const historyByMonth = schedule(data.plan, monthly.map(Number), today);
   const valid =
     validWeights(targets) &&
     monthly.every(Number.isFinite) &&
@@ -240,7 +243,7 @@ export default function Planner({ rows, data, save, db, busy, cash }) {
           onClick={async () => {
             if (
               await save(
-                { ...data, plan: p },
+                { ...data, plan: { ...p, schedule: historyByMonth } },
                 "Plan saved. Holdings unchanged.",
                 false,
               )
@@ -251,33 +254,13 @@ export default function Planner({ rows, data, save, db, busy, cash }) {
           Save plan
         </button>
       </div>
-      <section>
-        <div className="line">
-          <div>
-            <small>First planned contribution</small>
-            <h3>{prettyMonth(p.first)}</h3>
-          </div>
-          <div>
-            <small>
-              Plan through 30 June {fy.year} · {fy.count} months this FY
-            </small>
-            <h3>{cash(total * fy.count)}</h3>
-          </div>
-          <div>
-            <small>FY contributions by fund</small>
-            <h3>
-              {funds
-                .map((id, i) => id + " " + cash(monthly[i] * fy.count))
-                .join(" · ")}
-            </h3>
-          </div>
-        </div>
-        <small>
-          Projections start from the current balance with the next deposit in{" "}
-          {prettyMonth(monthAfter(day(), 1))}. Past deposits are never assumed
-          to be trades.
-        </small>
-      </section>
+      <Contributions
+        trades={data.trades}
+        history={historyByMonth}
+        today={today}
+        cash={cash}
+        draft={monthly.some((n, i) => n !== data.plan?.monthly?.[i])}
+      />
       <div className="charts">
         {funds.map((id, i) => (
           <section key={id}>
