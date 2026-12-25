@@ -1,4 +1,7 @@
 "use client";
+import Planner from "./Planner";
+import { preset } from "./plan.mjs";
+import { Target } from "lucide-react";
 import Dividends from "./Dividends";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -31,6 +34,7 @@ const nav = [
   "Exposure",
   "Metals",
   "Dividends",
+  "Planner",
 ];
 const icons = [
   ChartPie,
@@ -39,6 +43,7 @@ const icons = [
   Globe,
   Diamond,
   ChartNoAxesCombined,
+  Target,
 ];
 const colors = [
   "#126957",
@@ -101,6 +106,7 @@ function Portfolio({ user }) {
   const file = useRef(),
     saved = useRef(null);
   useEffect(() => {
+    if (preset(location.hash)) go(6);
     if (!db) {
       try {
         const d = JSON.parse(localStorage.getItem("portfolio") || "null");
@@ -505,7 +511,9 @@ function Portfolio({ user }) {
             </section>
           </div>
         )}
-        {page === 5 ? (
+        {page === 6 ? (
+          <Planner {...{ rows, data, save, db, busy, cash }} />
+        ) : page === 5 ? (
           <Dividends {...{ data, save, cash, busy, db, Field }} />
         ) : (
           <section className="table">

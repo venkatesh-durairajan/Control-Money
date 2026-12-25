@@ -36,3 +36,9 @@ Dividend estimates use historical ex-dates from Yahoo and the units before each 
 Import one unlocked text-based DRP PDF at a time (12 MB and 12 pages maximum). PDF.js runs in the browser. Common Australian labels and dates are matched to editable fields. Scans and some registry layouts require manual entry. Verify all fields including dates, credits and unit allocation before confirming. Only confirmed statement fields are saved.
 
 Dividends defaults to the Australian financial year starting 1 July, through today in Sydney. Choose an earlier year, the last 12 months, all available dates or an inclusive custom interval. The same dates one year earlier provide the comparison. The chart shows the full July–June axis for FY selections. Remaining months are muted. Yield is for the period and is not annualised. The breakdown of confirmed amounts and franking credits is for reconciliation with statements.
+
+## Planner
+
+Save targets and contributions in your own portfolio. New plans begin next month on the Sydney calendar. The fiscal-year budget includes planned months from the first contribution through June, capped at twelve. Projections roll forward from today's portfolio value. Plans never create actual trades.
+
+The planner uses separate market classifications from the geographic Exposure tab. Enter fund splits from issuer factsheets for mixed holdings. Treat EXUS and BEMG as editable developed ex-US/Australia and emerging proxies. The gap compares current dollars to the current target. The alternative contribution distributes the full budget across positive shortfalls at the post-contribution total. Timing uses the fixed whole-unit plan, excludes unused cash, and checks all targets within one percentage point for 360 months. Growth scenarios use the full budget, constant effective annual returns and end-of-month deposits.
