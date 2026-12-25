@@ -3,7 +3,7 @@ import { readStatement } from "./statement.mjs";
 import { useEffect, useState, useRef } from "react";
 import { day } from "./history.mjs";
 import Income, { pretty } from "./Income";
-import { fyYear, fyLabel, prior, rangeFor, within } from "./period.mjs";
+import { firstYear, prior, rangeFor, within } from "./period.mjs";
 export default function Dividends({ data, save, cash, busy, db, Field }) {
   const ids = data.assets.filter((a) => a.type !== "Metal").map((a) => a.id);
   const symbols = ids.join(",");
@@ -12,23 +12,17 @@ export default function Dividends({ data, save, cash, busy, db, Field }) {
   const ledger = data.trades
     .filter((t) => t.action === "DRP")
     .sort((a, b) => b.date.localeCompare(a.date));
-  const today = day(),
-    start = fyYear(today);
-  const [mode, choose] = useState(String(start));
-  const [custom, change] = useState({ from: start + "-07-01", to: today });
-  const earliest = [
-    today,
-    ...ledger.map((t) => t.date),
-    ...(feed?.items || []).map((e) => e.ex),
-  ].sort()[0];
-  const range = rangeFor(mode, today, custom, earliest);
+  const today = day();
+  const start = Number(today.slice(0, 4));
+  const [mode, choose] = useState(String(Math.max(start, firstYear)));
+  const range = rangeFor(mode, today);
   const records = range ? ledger.filter((t) => within(t.date, range)) : [];
   const years = Array.from(
-    { length: Math.max(5, start - fyYear(earliest) + 1) },
+    { length: start - firstYear + 1 },
     (_, i) => start - i,
   );
   useEffect(() => {
-    if (!db || !symbols) return;
+    if (start < firstYear || !db || !symbols) return;
     const c = new AbortController();
     set(null);
     async function load() {
@@ -49,7 +43,7 @@ export default function Dividends({ data, save, cash, busy, db, Field }) {
     }
     load();
     return () => c.abort();
-  }, [symbols, db]);
+  }, [symbols, db, start]);
   async function submit(e) {
     e.preventDefault();
     const x = Object.fromEntries(new FormData(e.target));
@@ -86,7 +80,7 @@ export default function Dividends({ data, save, cash, busy, db, Field }) {
       )
     ) {
       edit(null);
-      if (!range || !within(t.date, range)) choose(String(fyYear(t.date)));
+      if (!range || !within(t.date, range)) choose(t.date.slice(0, 4));
     }
   }
   const pdfInput = useRef(null);
@@ -106,10 +100,17 @@ export default function Dividends({ data, save, cash, busy, db, Field }) {
       read(false);
     }
   }
+  if (start < firstYear)
+    return (
+      <section>
+        <h2>Dividend tracking starts 1 January {firstYear}</h2>
+        <p>Each calendar year runs from January to December, Sydney time.</p>
+      </section>
+    );
   const stats = range ? estimate(data, feed, today, start, range) : null;
   const previous =
     range &&
-    mode !== "all" &&
+    Number(mode) > firstYear &&
     range.from > prior(prior(prior(prior(today)))) &&
     !(feed?.short?.length || stats?.missing.length)
       ? estimate(data, feed, today, start, {
@@ -125,14 +126,7 @@ export default function Dividends({ data, save, cash, busy, db, Field }) {
     <>
       <div className="line">
         <h2>
-          {mode === "all"
-            ? "All available dates"
-            : mode === "rolling"
-              ? "Last 12 months"
-              : mode === "custom"
-                ? "Custom dates"
-                : fyLabel(mode) +
-                  (Number(mode) === start ? " · Year to date" : "")}
+          {mode}{Number(mode) === start ? " · Year to date" : ""}
           <small>
             {range
               ? pretty(range.from) + " – " + pretty(range.to) + " · Sydney"
@@ -169,30 +163,14 @@ export default function Dividends({ data, save, cash, busy, db, Field }) {
             <select value={mode} onChange={(e) => choose(e.target.value)}>
               {years.map((y) => (
                 <option value={y} key={y}>
-                  {fyLabel(y)}
+                  {y}
                   {y === start ? " · Current" : ""}
                 </option>
               ))}
-              <option value="rolling">Last 12 months</option>
-              <option value="all">All available dates</option>
-              <option value="custom">Custom dates</option>
             </select>
           </label>
-          {mode === "custom" &&
-            ["from", "to"].map((k) => (
-              <label key={k}>
-                {k === "from" ? "From" : "To"}
-                <input
-                  type="date"
-                  min="1900-01-01"
-                  max={today}
-                  value={custom[k]}
-                  onChange={(e) => change({ ...custom, [k]: e.target.value })}
-                />
-              </label>
-            ))}
         </div>
-        <small>Australian financial year · 1 July to 30 June</small>
+        <small>Calendar year · 1 January to 31 December</small>
       </div>
       {!range ? (
         <p>Choose a valid date range ending on or before today.</p>
@@ -208,7 +186,7 @@ export default function Dividends({ data, save, cash, busy, db, Field }) {
               today,
               cash,
               ids,
-              mode,
+
               previous,
             }}
           />
@@ -272,7 +250,7 @@ export default function Dividends({ data, save, cash, busy, db, Field }) {
               </table>
             )}
             <small>
-              Financial year totals use the recorded payment or issue date.
+              Calendar year totals use the recorded payment or issue date.
               Income excludes franking credits. Carry-over balances can make the
               allocation differ from this dividend.
             </small>
@@ -379,6 +357,7 @@ export default function Dividends({ data, save, cash, busy, db, Field }) {
                 label="Payment / issue date"
                 name="date"
                 value={entry.date}
+                min={firstYear + "-01-01"}
                 max={today}
               />
               <Field

@@ -35,7 +35,7 @@ Dividend estimates use historical ex-dates from Yahoo and the units before each 
 
 Import one unlocked text-based DRP PDF at a time (12 MB and 12 pages maximum). PDF.js runs in the browser. Common Australian labels and dates are matched to editable fields. Scans and some registry layouts require manual entry. Verify all fields including dates, credits and unit allocation before confirming. Only confirmed statement fields are saved.
 
-Dividends defaults to the Australian financial year starting 1 July, through today in Sydney. Choose an earlier year, the last 12 months, all available dates or an inclusive custom interval. The same dates one year earlier provide the comparison. The chart shows the full July–June axis for FY selections. Remaining months are muted. Yield is for the period and is not annualised. The breakdown of confirmed amounts and franking credits is for reconciliation with statements.
+Dividends tracks Sydney calendar years from 1 January 2027. Confirmed amounts use payment or issue dates and estimates use ex-dates. Comparisons begin in 2028. Remaining months are muted. Yield is for the period and is not annualised. The breakdown of confirmed amounts and franking credits is for reconciliation with statements.
 
 ## Planner
 

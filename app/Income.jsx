@@ -1,4 +1,4 @@
-import { monthly, prior, within } from "./period.mjs";
+import { firstYear, monthly, prior, within } from "./period.mjs";
 import { sum } from "./model.mjs";
 export const pretty = (d) =>
   new Date(d).toLocaleDateString("en-AU", {
@@ -17,7 +17,6 @@ export default function Income({
   today,
   cash,
   ids,
-  mode,
   previous,
 }) {
   const items = stats?.items || [];
@@ -42,7 +41,7 @@ export default function Income({
   const prevRange = { from: prior(range.from), to: prior(range.to) };
   const prev = ledger.filter((t) => within(t.date, prevRange));
   const count =
-    mode === "rolling" ? 12 : months.filter((m) => !m.future).length;
+    months.filter((m) => !m.future).length;
   const reinvested = (list) => sum(list.map((t) => t.units * t.price));
   const credits = (list) => sum(list.map((t) => t.credit));
   return (
@@ -78,8 +77,7 @@ export default function Income({
           <span>Confirmed · payment or issue date</span>
         </div>
         <small>
-          These totals may overlap. A June ex-date with a July payment falls in
-          different financial years.
+          These totals may overlap. A December ex-date and January payment fall in different calendar years.
         </small>
         {stats && !!stats.missing.length && (
           <p>Missing quotes for {stats.missing.join(", ")}.</p>
@@ -153,7 +151,7 @@ export default function Income({
             </tbody>
           </table>
         </details>
-        {mode !== "all" && (
+        {Number(range.from.slice(0, 4)) > firstYear && (
           <p>
             Same dates last year · {pretty(prevRange.from)} –{" "}
             {pretty(prevRange.to)}
