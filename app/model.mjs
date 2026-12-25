@@ -1,3 +1,4 @@
+import { breakdown, labels } from "./exposure.mjs";
 export const regions = [
   "United States",
   "Australia",
@@ -82,25 +83,16 @@ export function positions({ assets, trades }) {
     };
   });
 }
-export function summary(rows) {
+export function summary(rows, overrides = {}) {
   const known = rows.filter((r) => r.gain != null);
   const value = sum(rows.map((r) => r.value || 0)),
     cost = sum(known.map((r) => r.cost)),
     gain = sum(known.map((r) => r.gain));
-  const mix = regions.map((name, i) => ({
-    name,
-    value: sum(
-      rows.map(
-        (r) =>
-          (r.value || 0) *
-          (r.type === "Metal"
-            ? +(i === 6)
-            : i === 5
-              ? Math.max(0, 100 - sum(r.weights)) / 100
-              : (r.weights[i] || 0) / 100),
-      ),
-    ),
-  }));
+  const mix = labels.map((name) => ({ name, value: 0 }));
+  for (const row of rows)
+    breakdown(row, overrides).forEach((weight, i) => {
+      mix[i].value += ((row.value || 0) * weight) / 100;
+    });
   return { value, cost, gain, mix };
 }
 export async function workbook(file, read) {

@@ -569,3 +569,35 @@ td .award {
     width: 45%;
   }
 }
+.market {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 68px 68px;
+  align-items: center;
+  text-align: right;
+  font-size: 13px;
+  margin: 13px 0;
+}
+.market > :first-child {
+  text-align: left;
+}
+.market.heading {
+  color: #5a736e;
+  font-size: 12px;
+}
+.meter {
+  height: 5px;
+  background: #edf2ef;
+  border-radius: 6px;
+  margin-top: 5px;
+}
+.meter > div {
+  height: 100%;
+  background: #12725b;
+  border-radius: 6px;
+}
+.mix .key {
+  overflow-wrap: anywhere;
+}
+.mix .key i {
+  flex-shrink: 0;
+}

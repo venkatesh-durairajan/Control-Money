@@ -1,11 +1,6 @@
 import { sum } from "./model.mjs";
-export const names = [
-  "United States",
-  "Developed ex-US & AU",
-  "Australia",
-  "Emerging markets",
-  "Precious metals",
-];
+import { names, weights } from "./exposure.mjs";
+export { names, weights };
 export const funds = ["EXUS", "BEMG"];
 export const validWeights = (w) =>
   w.length === 5 &&
@@ -20,13 +15,6 @@ export function preset(hash) {
   )
     return null;
   return { monthly: v.slice(0, 2), targets: v.slice(2) };
-}
-export function weights(a, overrides) {
-  if (a.type === "Metal") return [0, 0, 0, 0, 100];
-  if (overrides[a.id]) return overrides[a.id];
-  if (a.id === "EXUS") return [0, 100, 0, 0, 0];
-  if (a.id === "BEMG") return [0, 0, 0, 100, 0];
-  return [a.weights[0] || 0, 0, a.weights[1] || 0, 0, 0];
 }
 export function purchase(budget, price) {
   if (!budget) return { units: 0, spent: 0, left: 0 };

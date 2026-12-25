@@ -203,8 +203,8 @@ export default function Planner({ rows, data, save, db, busy, cash }) {
   const prices = funds.map(
     (id) =>
       manual[id] ??
-      quotes[id]?.price ??
       rows.find((a) => a.id === id)?.price ??
+      quotes[id]?.price ??
       "",
   );
   const orders = prices.map((price, i) => purchase(+monthly[i], +price));
@@ -301,8 +301,8 @@ export default function Planner({ rows, data, save, db, busy, cash }) {
                 ? "Manual scenario price"
                 : loading
                   ? "Checking quote…"
-                  : quotes[id]?.source ||
-                    rows.find((a) => a.id === id)?.source ||
+                  : rows.find((a) => a.id === id && a.price)?.source ||
+                    quotes[id]?.source ||
                     "Enter a price to calculate units"}
             </small>
             <h3>
@@ -352,10 +352,10 @@ export default function Planner({ rows, data, save, db, busy, cash }) {
         <details open={unknown > 0.005}>
           <summary>Review market splits by holding</summary>
           <small>
-            Planning assumptions only. EXUS starts at 100% developed outside the
-            US and Australia, BEMG at 100% emerging. Other equities use existing
-            US and Australian weights. Allocate the rest from fund factsheets.
-            Metals are automatic.
+            Saved splits also update Overview and Exposure. EXUS starts at 100%
+            developed outside the US and Australia, BEMG at 100% emerging. Other
+            equities use existing US and Australian weights. Allocate the rest
+            from fund factsheets. Metals are automatic.
           </small>
           {assets.map((a) => {
             const w = weights(a, mix);

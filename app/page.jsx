@@ -21,7 +21,9 @@ import {
   LogOut,
 } from "lucide-react";
 import { createClient } from "@supabase/supabase-js";
-import { positions, summary, regions, sum, workbook } from "./model.mjs";
+import { weights, names, labels, breakdown, tracked } from "./exposure.mjs";
+import { validWeights, funds } from "./plan.mjs";
+import { positions, summary, sum, workbook } from "./model.mjs";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const db = url
   ? createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
@@ -258,34 +260,74 @@ function Portfolio({ user }) {
       wait(false);
     }
   }
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
     const x = Object.fromEntries(new FormData(e.target));
-    const d = structuredClone(data);
+    let d = structuredClone(data);
+    let note = "";
     if (edit.trade)
       d.trades.push({ ...x, units: +x.units, price: +x.price, fee: +x.fee });
     else {
       const old = edit.id ? d.assets.find((a) => a.id === edit.id) : null;
       const a = {
-        id: x.id.trim().toUpperCase(),
+        id: x.id.trim().toUpperCase().replace(/\.AX$/, ""),
         name: x.name,
         type: x.type,
         units: +x.units,
         cost: x.cost === "" ? null : +x.cost,
         price: +x.price || null,
         source: "Manual",
-        weights:
-          x.type === "Metal" ? [] : regions.slice(0, 5).map((k) => +x[k]),
+        weights: old?.weights || [],
       };
+      if (!/^[A-Z0-9-]{1,14}$/.test(a.id))
+        return alert("Enter a valid ticker.");
+      const split = names.map((k) => +x[k]);
+      if (a.type !== "Metal" && (edit.id || sum(split) > 0)) {
+        if (
+          sum(split) > 100.000001 ||
+          (funds.includes(a.id) && !validWeights(split))
+        )
+          return alert(
+            "Weights cannot exceed 100%. EXUS and BEMG need a full 100% split.",
+          );
+        d.plan = { ...d.plan, mix: { ...d.plan?.mix, [a.id]: split } };
+      }
+      if (!old && db && !a.price) {
+        wait(true);
+        try {
+          const {
+            data: { session },
+          } = await db.auth.getSession();
+          if (session?.user.id !== user) throw Error();
+          const res = await fetch("/api/quotes?ids=" + a.id, {
+            headers: { Authorization: "Bearer " + session.access_token },
+            cache: "no-store",
+            signal: AbortSignal.timeout(10000),
+          });
+          if (!res.ok) throw Error();
+          const quote = (await res.json())[a.id];
+          if (!quote?.price) throw Error();
+          Object.assign(a, quote);
+        } catch {
+          note = "Quote unavailable for " + a.id + ". Use Refresh to retry.";
+        } finally {
+          wait(false);
+        }
+      }
+      if (!a.price) a.source = "Quote unavailable";
       if (old) {
         if (old.price === a.price) a.source = old.source;
         Object.assign(old, a);
       } else d.assets.push(a);
     }
-    save(d);
+    await save(d, note);
   }
   const rows = positions(data),
-    { value, cost, gain, mix } = summary(rows);
+    { value, cost, gain, mix } = summary(rows, data.plan?.mix);
+  const { sorted, owned, watch } = tracked(rows);
+  const targets = validWeights(data.plan?.targets || [])
+    ? data.plan.targets
+    : null;
   const missing = rows
     .filter((a) => a.units && a.gain == null)
     .map((a) => a.id);
@@ -470,49 +512,90 @@ function Portfolio({ user }) {
           </div>
         )}
         {page === 0 && <Performance history={data.history} cash={cash} />}
-        {(page === 0 || page === 3) && value > 0 && (
+        {(page === 0 || page === 3) && rows.length > 0 && (
           <div className="charts">
             <section>
               <h2>Holdings mix</h2>
               <div className="mix">
                 <div
                   className="ring"
-                  style={{ background: "conic-gradient(" + gradient + ")" }}
+                  style={{
+                    background: gradient
+                      ? "conic-gradient(" + gradient + ")"
+                      : "#dfe9e6",
+                  }}
                 >
                   <strong>
-                    {allocation.length}
-                    <small>Positions</small>
+                    {rows.length}
+                    <small>Tracked</small>
                   </strong>
                 </div>
                 <div>
-                  {allocation.map((a, i) => (
+                  {sorted.map((a, i) => (
                     <div className="key" key={a.id}>
-                      <i style={{ background: colors[i % 8] }} />
+                      <i
+                        style={{
+                          background: a.value ? colors[i % 8] : "#cbd6d4",
+                        }}
+                      />
                       {a.id}
-                      <span>{pct(a.value / value)}</span>
+                      <span>
+                        {a.units === 0
+                          ? "0.00%"
+                          : a.value == null
+                            ? "—"
+                            : pct(a.value / value)}
+                      </span>
                     </div>
                   ))}
                 </div>
               </div>
+              <small>
+                {owned} owned · {watch.length} with zero units
+                {watch.length ? " · " + watch.join(", ") : ""}
+              </small>
             </section>
             <section>
-              <h2>Regional exposure</h2>
-              {mix
-                .filter((m) => m.value > 0.001)
-                .map((m) => (
-                  <div className="bar" key={m.name}>
-                    {m.name}
+              <h2>Market exposure</h2>
+              <div className="market heading">
+                <span>Market</span>
+                <span>Actual</span>
+                <span>Target</span>
+              </div>
+              {mix.map((m, i) => {
+                const ratio = value ? m.value / value : 0;
+                return (
+                  <div className="market" key={m.name}>
                     <div>
-                      <div style={{ width: (100 * m.value) / value + "%" }} />
+                      {m.name}
+                      <div className="meter">
+                        <div style={{ width: 100 * ratio + "%" }} />
+                      </div>
                     </div>
-                    {pct(m.value / value)}
+                    <span>{pct(ratio)}</span>
+                    <span>
+                      {targets && i < 5 ? pct(targets[i] / 100) : "—"}
+                    </span>
                   </div>
-                ))}
+                );
+              })}
+              {!targets && (
+                <small>Save your targets in Planner to compare.</small>
+              )}
+              {mix[5].value > 0.005 && (
+                <small>
+                  Review unclassified amounts in Exposure. Mixed funds need a
+                  verified market split.
+                </small>
+              )}
             </section>
           </div>
         )}
         {page === 6 ? (
-          <Planner {...{ rows, data, save, db, busy, cash }} />
+          <Planner
+            key={JSON.stringify(data.plan?.mix)}
+            {...{ rows, data, save, db, busy, cash }}
+          />
         ) : page === 5 ? (
           <Dividends {...{ data, save, cash, busy, db, Field }} />
         ) : (
@@ -593,7 +676,7 @@ function Portfolio({ user }) {
                     {[
                       "Investment",
                       ...(page === 3
-                        ? regions.slice(0, 5)
+                        ? labels
                         : [
                             "Units",
                             "Unit price",
@@ -615,6 +698,7 @@ function Portfolio({ user }) {
                       <td>
                         <strong>{a.id}</strong>
                         <small>{a.name}</small>
+                        {!a.units && <small>Tracked · zero units</small>}
                         {a.type === "Employee Shares" && (
                           <small>Employee Shares</small>
                         )}
@@ -658,9 +742,9 @@ function Portfolio({ user }) {
                         )}
                       </td>
                       {page === 3 ? (
-                        regions
-                          .slice(0, 5)
-                          .map((k, i) => <td key={k}>{a.weights[i] ?? "—"}</td>)
+                        breakdown(a, data.plan?.mix).map((w, i) => (
+                          <td key={labels[i]}>{pct(w / 100)}</td>
+                        ))
                       ) : (
                         <>
                           <td>
@@ -682,7 +766,11 @@ function Portfolio({ user }) {
                               : "—"}
                           </td>
                           <td>
-                            {a.value != null ? pct(a.value / value) : "—"}
+                            {!a.units
+                              ? "0.00%"
+                              : a.value != null
+                                ? pct(a.value / value)
+                                : "—"}
                           </td>
                         </>
                       )}
@@ -810,12 +898,17 @@ function Portfolio({ user }) {
                     value={edit.price}
                     optional
                   />
-                  {regions.slice(0, 5).map((k, i) => (
+                  <small style={{ gridColumn: "1/-1" }}>
+                    Market weights apply across the dashboard. Leave new weights
+                    at zero for automatic classification. Metals are automatic.
+                  </small>
+                  {names.map((k, i) => (
                     <Field
                       key={k}
-                      label={k + " % (equities)"}
+                      label={k + " %"}
+                      max={100}
                       name={k}
-                      value={edit.weights?.[i] || 0}
+                      value={edit.id ? weights(edit, data.plan?.mix)[i] : 0}
                     />
                   ))}
                 </>
