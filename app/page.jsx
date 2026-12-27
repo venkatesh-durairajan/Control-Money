@@ -121,6 +121,59 @@ function Field({
     </label>
   );
 }
+function HoldingEntry({ edit }) {
+  const [buy, setBuy] = useState(!edit.id && edit.type !== "Metal");
+  return (
+    <>
+      {!edit.id && (
+        <label>
+          Entry type
+          <select name="entry" value={buy ? "buy" : "opening"}
+            onChange={e => setBuy(e.target.value === "buy")}>
+            <option value="buy">New purchase</option>
+            <option value="opening">Opening balance</option>
+          </select>
+        </label>
+      )}
+      {buy ? (
+        <PurchaseFields />
+      ) : (
+        <>
+          <small>Only include units already owned before your recorded trades.
+            This balance creates no transaction.</small>
+          <OpeningFields edit={edit} />
+          <Field label="Purchase date (optional)" type="date" name="purchaseDate"
+            value={edit.purchaseDate} max={today()} optional />
+          <small>Estimated opening CAGR treats all opening units as bought on this date.
+            It uses the latest price after at least one year and excludes later trades and dividends.
+            Approximate dates give approximate results.</small>
+        </>
+      )}
+    </>
+  );
+}
+
+function PurchaseFields() {
+  const [units, setUnits] = useState("");
+  const [price, setPrice] = useState("");
+  const [fee, setFee] = useState("0");
+  return (
+    <>
+      <small>Saving creates one Buy in Transactions. Edit it there if needed.</small>
+      <Field label="Purchase date" name="purchaseDate" type="date" value={today()} max={today()} />
+      <Field label="Units or oz" name="units" min="0.00000001"
+        onChange={e => setUnits(e.target.value)} />
+      <Field label="Purchase price per unit or oz" name="purchasePrice" min="0.00000001"
+        onChange={e => setPrice(e.target.value)} />
+      <Field label="Brokerage" name="openingFee" value={0}
+        onChange={e => setFee(e.target.value)} />
+      <output>Total cost including brokerage{" "}
+        {units && price ? formatCash(units * price + Number(fee)) : "—"}
+      </output>
+    </>
+  );
+}
+
 function OpeningFields({ edit }) {
   const [units, setUnits] = useState(edit.units ?? "");
   const [price, setPrice] = useState(edit.purchasePrice ?? "");
@@ -394,22 +447,34 @@ function Portfolio({ user }) {
       }
     } else {
       const old = edit.id ? d.assets.find((a) => a.id === edit.id) : null;
+      const buy = !edit.id && x.entry === "buy";
       const a = {
         id: x.id.trim().toUpperCase().replace(/\.AX$/, ""),
         name: x.name,
         type: x.type,
         group: x.group,
-        units: +x.units,
-        purchaseDate: x.purchaseDate || null,
-        purchasePrice: x.purchasePrice === "" ? null : +x.purchasePrice,
-        openingFee: x.purchasePrice === "" ? null : +x.openingFee,
-        cost: x.cost === "" ? null : +x.cost,
+        units: buy ? 0 : +x.units,
+        purchaseDate: buy ? null : x.purchaseDate || null,
+        purchasePrice: buy || x.purchasePrice === "" ? null : +x.purchasePrice,
+        openingFee: buy || x.purchasePrice === "" ? null : +x.openingFee,
+        cost: buy ? 0 : x.cost === "" ? null : +x.cost,
         price: +x.price || null,
         source: "Manual",
         weights: old?.weights || [],
       };
       if (!/^[A-Z0-9-]{1,14}$/.test(a.id))
         return alert("Enter a valid ticker.");
+      if (!edit.id && d.assets.some(asset => asset.id === a.id))
+        return alert("This holding already exists. Use Transactions → Record trade for another purchase.");
+      if (buy) {
+        if (!x.purchaseDate || x.purchaseDate > today())
+          return alert("Choose a purchase date no later than today.");
+        d.trades.push({
+          id: a.id, action: "Buy", date: x.purchaseDate, units: +x.units,
+          price: +x.purchasePrice, fee: +x.openingFee, notes: "",
+        });
+        note = a.id + " added. Buy saved in Transactions.";
+      }
       const split = names.map((k) => +x[k]);
       if (a.type !== "Metal" && (edit.id || sum(split) > 0)) {
         if (
@@ -636,7 +701,7 @@ function Portfolio({ user }) {
         {!rows.length && (
           <section>
             <h2>Start your portfolio</h2>Import your Investment Portfolio
-            Dashboard (.xlsx) or add an opening holding.{" "}
+            Dashboard (.xlsx) or add your first holding.{" "}
             {!db &&
               "Save a backup before switching browsers or clearing site data."}
           </section>
@@ -1160,12 +1225,7 @@ function Portfolio({ user }) {
                       ))}
                     </select>
                   </label>
-                  <OpeningFields edit={edit} />
-                  <Field label="Purchase date (optional)" type="date" name="purchaseDate"
-                    value={edit.purchaseDate} max={today()} optional />
-                  <small>Estimated opening CAGR treats all opening units as bought on this date.
-                    It uses the latest price after at least one year and excludes later trades and dividends.
-                    Approximate dates give approximate results.</small>
+                  <HoldingEntry edit={edit} />
                   <Field
                     label="Latest price per unit or oz"
                     name="price"
