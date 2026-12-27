@@ -123,8 +123,9 @@ function Field({
 }
 function OpeningFields({ edit }) {
   const [units, setUnits] = useState(edit.units ?? "");
-  const [price, setPrice] = useState("");
-  const [fee, setFee] = useState("0");
+  const [price, setPrice] = useState(edit.purchasePrice ?? "");
+  const [fee, setFee] = useState(edit.openingFee ?? 0);
+  const [manual, setManual] = useState(edit.cost ?? "");
   const automatic = price !== "";
   const total = units === "" ? "" : (Number(units) * Number(price) + Number(fee)).toFixed(2);
 
@@ -132,16 +133,19 @@ function OpeningFields({ edit }) {
     <>
       <Field label="Opening units or oz" name="units" value={edit.units}
         onChange={(e) => setUnits(e.target.value)} />
-      {!edit.id && (
-        <>
-          <Field label="Purchase price per unit or oz" name="purchasePrice"
-            optional={Number(fee) === 0} onChange={(e) => setPrice(e.target.value)} />
-          <Field label="Brokerage" name="openingFee" value={0} optional
-            onChange={(e) => setFee(e.target.value)} />
-          <small>Enter a purchase price to calculate opening cost including brokerage,
-            or leave the price blank and enter the total cost directly.</small>
-        </>
-      )}
+      <Field label="Purchase price per unit or oz" name="purchasePrice"
+        value={edit.purchasePrice} optional={Number(fee) === 0}
+        onChange={(e) => setPrice(e.target.value)} />
+      <Field label="Brokerage" name="openingFee" value={edit.openingFee ?? (edit.id ? "" : 0)}
+        optional onChange={(e) => setFee(e.target.value)} />
+      <small>
+        {edit.id && edit.purchasePrice == null && edit.units > 0 && edit.cost != null && (
+          <strong>Saved average including any fees: {formatCash(edit.cost / edit.units)} per
+            {edit.type === "Metal" ? " oz" : " unit"}. Original price and brokerage were saved only as a total. </strong>
+        )}
+        Enter a purchase price to calculate opening cost including brokerage.
+        Clear both price and brokerage to enter the total directly.
+      </small>
       {automatic ? (
         <label>
           Opening cost (calculated)
@@ -149,7 +153,7 @@ function OpeningFields({ edit }) {
         </label>
       ) : (
         <Field label="Opening cost (0 if free, blank if unknown)"
-          name="cost" value={edit.cost} optional />
+          name="cost" value={manual} optional onChange={(e) => setManual(e.target.value)} />
       )}
     </>
   );
@@ -374,6 +378,8 @@ function Portfolio({ user }) {
         group: x.group,
         units: +x.units,
         purchaseDate: x.purchaseDate || null,
+        purchasePrice: x.purchasePrice === "" ? null : +x.purchasePrice,
+        openingFee: x.purchasePrice === "" ? null : +x.openingFee,
         cost: x.cost === "" ? null : +x.cost,
         price: +x.price || null,
         source: "Manual",
