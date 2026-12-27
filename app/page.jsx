@@ -715,23 +715,6 @@ function Portfolio({ user }) {
             missing={missingDates}
             cash={cash}
           />
-          {rows.some(r => r.units > 0) && (
-            <details>
-              <summary>Estimated opening CAGR by holding</summary>
-              <small>Each estimate treats opening units as one purchase at the recorded cost. It uses the latest price and excludes later trades and dividends.</small>
-              {data.assets.filter(a => rows.some(r => r.id === a.id && r.units > 0)).map(a => (
-                <div className="line" key={a.id}>
-                  <b>{a.id}</b>
-                  <span>{!a.units ? "No opening position"
-                    : !a.cost ? "Requires a positive opening cost"
-                    : !a.purchaseDate ? "Add a purchase date in Edit holding"
-                    : !a.price ? "Requires a positive price"
-                    : estimates.get(a.id) == null ? "Requires 365 days from purchase"
-                    : pct(estimates.get(a.id)) + " since " + a.purchaseDate}</span>
-                </div>
-              ))}
-            </details>
-          )}
           </>
         )}
         {(page === 0 || page === 3) && rows.length > 0 && (
@@ -955,11 +938,12 @@ function Portfolio({ user }) {
                             "Value",
                             "Gain",
                             "Return",
+                            "Est. CAGR",
                             "Weight",
                           ]),
                       "",
                     ].map((n) => (
-                      <th key={n}>{n}</th>
+                      <th key={n} title={n === "Est. CAGR" ? "Annualised price growth on opening units after 365 days. Excludes later trades and dividends." : undefined}>{n}</th>
                     ))}
                   </tr>
                 </thead>
@@ -974,7 +958,7 @@ function Portfolio({ user }) {
                           {cash(section.value)}
                           {section.partial && " (partial)"}
                         </th>
-                        <th colSpan={2}></th>
+                        <th colSpan={3}></th>
                         <th>{value ? pct(section.value / value) : "—"}</th>
                         <th></th>
                       </tr>
@@ -1065,16 +1049,13 @@ function Portfolio({ user }) {
                             <td>
                               <strong>{cash(a.value)}</strong>
                             </td>
-                            <td className={tone(a.gain)}>{cash(a.gain)}
-                              {a.units > 0 && estimates.get(a.id) != null && (
-                                <small>Est. opening CAGR {pct(estimates.get(a.id))}</small>
-                              )}
-                            </td>
+                            <td className={tone(a.gain)}>{cash(a.gain)}</td>
                             <td className={tone(a.gain)}>
                               {a.cost && a.gain != null
                                 ? pct(a.gain / a.cost)
                                 : "—"}
                             </td>
+                            <td>{a.units > 0 ? pct(estimates.get(a.id)) : "—"}</td>
                             <td>
                               {!a.units
                                 ? "0.00%"
