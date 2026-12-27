@@ -26,6 +26,20 @@ test("excluded snapshots explain cost mismatches without modifying saved history
   const original = structuredClone(history);
   const result = comparableHistory({assets, trades:[], history});
   assert.deepEqual(result.history, history.slice(1));
-  assert.deepEqual(result.excluded, [{date:"2027-01-01", saved:85, expected:100}]);
+  assert.deepEqual(result.missing, ["2027-01-01"]);
   assert.deepEqual(history, original);
+});
+
+import { record } from "./app/history.mjs";
+test("Sydney baseline and corrected units use saved quotes without overwriting originals", () => {
+  const asset = {id:"IVV", units:10, cost:100, price:12, weights:[100]};
+  const old = record({assets:[asset], trades:[]},new Date("2026-12-31T12:59Z"));
+  const data = record(old,new Date("2026-12-31T13:00Z"));
+  const original = structuredClone(data.history);
+  const assets = [{...asset, units:11, cost:105, price:99}];
+  const {history} = comparableHistory({...data, assets});
+  assert.deepEqual(history,[{date:"2027-01-01",value:132,cost:105,gain:27,prices:{IVV:12}}]);
+  assert.deepEqual(data.history,original);
+  assets.push({...asset,id:"IOZ"});
+  assert.deepEqual(comparableHistory({...data, assets}),{history:[],missing:["2027-01-01"]});
 });

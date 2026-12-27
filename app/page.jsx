@@ -249,8 +249,6 @@ export default function Home() {
     );
   return <Portfolio key={user || "guest"} user={user} />;
 }
-// Saved totals cannot reconstruct historical quotes after a backdated edit.
-// Check each distinct set of trades once and keep the stored history intact.
 function Portfolio({ user }) {
   const [privacy, hide] = useState(false);
   const [selected, select] = useState(null);
@@ -521,27 +519,7 @@ function Portfolio({ user }) {
   }
 
   const date = today();
-  const { history, excluded } = useMemo(() => comparableHistory(data), [data]);
-  const historyNote = excluded.length > 0 && (
-    <details>
-      <summary style={{ cursor: "pointer" }}>
-        <small>Excluded snapshots ({excluded.length})</small>
-      </summary>
-      <small>
-        These saved snapshots have different costs from the opening balances and trades
-        for those dates. Performance calculations skip them.{" "}
-        Check opening balances and backdated trades against your records.
-      </small>
-      {excluded.map(({ date, saved, expected }) => (
-        <div key={date} className="line">
-          <b>{date.split("-").reverse().join("/")}</b>
-          <span>Saved cost {cash(saved)}</span>
-          <span>Recalculated cost {cash(expected)}</span>
-          <span>Difference {cash(saved - expected)}</span>
-        </div>
-      ))}
-    </details>
-  );
+  const { history, missing: missingDates } = useMemo(() => comparableHistory(data), [data]);
   const overlaps = page === 2 ? data.assets.filter(a => {
     if (!a.units) return false;
     const buys = data.trades.filter(t => t.id === a.id && t.action === "Buy");
@@ -679,7 +657,6 @@ function Portfolio({ user }) {
             </button>
           </p>
         )}
-        {[7, 8].includes(page) && historyNote}
         {overlaps.map(a => (
           <p key={a.id} className="notice">Check {a.id}: opening units and recorded buys are nearly identical.
             Both count toward holdings. Check your broker statement before correcting any overlap.</p>
@@ -735,9 +712,9 @@ function Portfolio({ user }) {
             trades={data.trades}
             scheduled={data.lastScheduled}
             history={history}
+            missing={missingDates}
             cash={cash}
           />
-          {historyNote}
           {rows.some(r => r.units > 0) && (
             <details>
               <summary>Estimated opening CAGR by holding</summary>

@@ -1,3 +1,4 @@
+import { positions } from "./model.mjs";
 import { performance } from "./returns.mjs";
 
 export function dailyReturn(history = [], trades, today) {
@@ -18,22 +19,34 @@ export function openingCagr(asset, today) {
   return Number.isFinite(rate) ? rate : null;
 }
 
-import { positions } from "./model.mjs";
 export function comparableHistory({ assets, trades, history = [] }) {
   const ordered = [...trades].sort((a, b) => a.date.localeCompare(b.date));
-  const costs = new Map();
-  const excluded = [];
-  const included = history.filter(point => {
+  const groups = new Map();
+  const missing = [];
+  const included = [];
+  for (const point of history) {
+    if (point.date < "2027-01-01") continue;
     const count = ordered.filter(t => t.date <= point.date).length;
-    if (!costs.has(count)) {
-      const rows = positions({ assets, trades: ordered.slice(0, count) });
-      costs.set(count, rows.some(r => r.units && r.cost == null)
-        ? null : rows.reduce((sum, r) => sum + (r.units ? r.cost : 0), 0));
+    if (!groups.has(count)) {
+      const rows = positions({ assets, trades: ordered.slice(0, count) }).filter(r => r.units);
+      const cost = rows.some(r => r.cost == null) ? null : rows.reduce((n, r) => n + r.cost, 0);
+      groups.set(count, { rows, cost });
     }
-    const cost = costs.get(count);
-    if (cost == null || point.cost == null || Math.abs(cost - point.cost) < 0.005) return true;
-    excluded.push({ date: point.date, saved: point.cost, expected: cost });
-    return false;
-  });
-  return { history: included, excluded };
+    const { rows, cost } = groups.get(count);
+    // Older snapshots only contain totals. Never substitute today's prices.
+    if (point.prices == null) {
+      if (cost != null && point.cost != null && Math.abs(cost - point.cost) >= 0.005)
+        missing.push(point.date);
+      else included.push(point);
+      continue;
+    }
+    const price = r => point.prices[r.id];
+    if (rows.some(r => !Number.isFinite(price(r)) || price(r) <= 0)) {
+      missing.push(point.date);
+      continue;
+    }
+    const value = rows.reduce((n, r) => n + r.units * price(r), 0);
+    included.push({ ...point, value, cost, gain: cost == null ? null : value - cost });
+  }
+  return { history: included, missing };
 }

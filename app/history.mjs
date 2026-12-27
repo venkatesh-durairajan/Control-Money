@@ -28,7 +28,8 @@ function snapshot(d, now = new Date()) {
   if (!rows.length || rows.some((a) => a.value == null)) return null;
   const { value, cost, gain } = summary(rows);
   const known = rows.every((r) => !r.units || r.cost != null);
-  return { date, value, cost: known ? cost : null, gain: known ? gain : null };
+  const prices = Object.fromEntries(rows.filter(r => r.units).map(r => [r.id, r.price]));
+  return { date, value, prices, cost: known ? cost : null, gain: known ? gain : null };
 }
 export function record(d, now = new Date()) {
   const point = snapshot(d, now);

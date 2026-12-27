@@ -8,13 +8,15 @@ const label = (date) =>
     year: "numeric",
     timeZone: "UTC",
   });
-export default function Performance({ history = [], scheduled, trades, cash }) {
+export default function Performance({ history = [], missing = [], scheduled, trades, cash }) {
   const [range, choose] = useState("All"),
     [focus, select] = useState(null);
   const dots = windowed(history, range);
   const end = dots.at(-1),
     first = dots[0],
     point = dots.find((h) => h.date === focus) || end;
+  const gaps = windowed(missing.map(date => ({ date })), range);
+  const limited = gaps.some(g => !first || g.date < first.date || g.date > end.date);
   const result = performance(dots, trades);
   const span = first ? (Date.parse(end.date) - Date.parse(first.date)) / 86400000 : 0;
   const pct = (n) => (n == null ? "—" : (100 * n).toFixed(2) + "%");
@@ -72,6 +74,7 @@ export default function Performance({ history = [], scheduled, trades, cash }) {
           Annualised XIRR<b>{pct(result?.xirr)}</b>
         </div>
       </div>
+      {limited && <small>Some dates lack historical prices after portfolio edits. Returns use only verified dates.</small>}
       {span < 365 && (
         <small>Value CAGR and XIRR need snapshots at least 365 days apart. This range covers {span} {span === 1 ? "day" : "days"}.</small>
       )}
@@ -92,8 +95,7 @@ export default function Performance({ history = [], scheduled, trades, cash }) {
       )}
       {!point ? (
         <div>
-          No snapshots in this period. A complete price refresh records today’s
-          value.
+          Performance tracking starts 1 January 2027, Sydney time. No qualifying snapshots in this period.
         </div>
       ) : (
         <>
