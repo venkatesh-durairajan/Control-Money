@@ -1,4 +1,5 @@
 "use client";
+import { attribution } from "./attribution.mjs";
 import Insights from "./Insights";
 import { ChartColumn } from "lucide-react";
 import { groups, groupOf, holdingGroups } from "./groups.mjs";
@@ -520,6 +521,7 @@ function Portfolio({ user }) {
 
   const date = today();
   const { history, missing: missingDates } = useMemo(() => comparableHistory(data), [data]);
+  const returns = useMemo(() => attribution({ ...data, history }, date), [data, history, date]);
   const overlaps = page === 2 ? data.assets.filter(a => {
     if (!a.units) return false;
     const buys = data.trades.filter(t => t.id === a.id && t.action === "Buy");
@@ -835,7 +837,7 @@ function Portfolio({ user }) {
           </div>
         )}
         {privacy ? null : page === 8 ? (
-          <Insights rows={rows} data={{ ...data, history }} cash={cash} />
+          <Insights returns={returns} rows={rows} data={{ ...data, history }} cash={cash} />
         ) : page === 7 ? (
           <Reports data={{ ...data, history }} cash={cash} />
         ) : page === 6 ? (
@@ -939,11 +941,12 @@ function Portfolio({ user }) {
                             "Gain",
                             "Return",
                             "Est. CAGR",
+                            "XIRR",
                             "Weight",
                           ]),
                       "",
                     ].map((n) => (
-                      <th key={n} title={n === "Est. CAGR" ? "Annualised price growth on opening units after 365 days. Excludes later trades and dividends." : undefined}>{n}</th>
+                      <th key={n} title={n === "Est. CAGR" ? "Annualised price growth on opening units after 365 days. Excludes later trades and dividends." : n === "XIRR" ? "Annualised money-weighted return from the first tracked snapshot. Requires 365 days of investment history." : undefined}>{n}</th>
                     ))}
                   </tr>
                 </thead>
@@ -958,7 +961,7 @@ function Portfolio({ user }) {
                           {cash(section.value)}
                           {section.partial && " (partial)"}
                         </th>
-                        <th colSpan={3}></th>
+                        <th colSpan={4}></th>
                         <th>{value ? pct(section.value / value) : "—"}</th>
                         <th></th>
                       </tr>
@@ -1056,6 +1059,7 @@ function Portfolio({ user }) {
                                 : "—"}
                             </td>
                             <td>{a.units > 0 ? pct(estimates.get(a.id)) : "—"}</td>
+                            <td>{pct(returns.holdings.get(a.id))}</td>
                             <td>
                               {!a.units
                                 ? "0.00%"

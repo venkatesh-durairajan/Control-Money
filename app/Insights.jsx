@@ -86,7 +86,7 @@ function Benchmark({ data, markets }) {
     </section>
   );
 }
-export default function Insights({ rows, data, cash }) {
+export default function Insights({ rows, data, cash, returns }) {
   const [feed, setFeed] = useState(null);
   const [attempt, retry] = useState(0);
   const [limit, setLimit] = useState(25);
@@ -122,6 +122,33 @@ export default function Insights({ rows, data, cash }) {
           only.
         </p>
       )}
+      <section className="table">
+        <h2>Core vs Satellite</h2>
+        <small>{returns.from
+          ? returns.from + " to " + returns.to + " · Sydney time · Current group assignments"
+          : "Performance starts with the first priced snapshot from 1 January 2027."}</small>
+        <table>
+          <thead><tr>
+            <th>Group</th><th>Market value</th><th>Net invested</th>
+            <th>Investment gain</th><th>Period return</th><th>XIRR</th>
+          </tr></thead>
+          <tbody>
+            {returns.groups.map(({ name, value, result }) => (
+              <tr key={name}>
+                <th scope="row">{name}</th>
+                <td>{value == null ? "—" : cash(value)}</td>
+                <td>{result ? cash(result.net) : "—"}</td>
+                <td>{result ? cash(result.gain) : "—"}</td>
+                <td>{pct(result?.rate)}</td>
+                <td>{pct(result?.xirr)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <small>Net invested counts purchases less sale proceeds after fees since the starting snapshot.
+          Reinvested units count toward gain. Period return uses Modified Dietz.
+          Annualised XIRR requires at least 365 days and a single change in cash flow sign.</small>
+      </section>
       {feed === null ? (
         <p role="status">Loading fund holdings and index prices…</p>
       ) : !feed ? (
