@@ -472,7 +472,22 @@ function Portfolio({ user }) {
 
   const date = today();
   const history = useMemo(() => comparableHistory(data), [data]);
-  const excluded = (data.history?.length ?? 0) - history.length;
+  const excluded = useMemo(() => {
+    const included = new Set(history);
+    return (data.history ?? []).filter(point => !included.has(point));
+  }, [data.history, history]);
+  const historyNote = excluded.length > 0 && (
+    <details>
+      <summary style={{ cursor: "pointer" }}>
+        <small>Excluded snapshots ({excluded.length})</small>
+      </summary>
+      <small>
+        These saved snapshots have different costs from the opening balances and trades
+        for those dates. Performance calculations skip them.{" "}
+        {excluded.map(point => point.date.split("-").reverse().join("/")).join(", ")}
+      </small>
+    </details>
+  );
   const overlaps = page === 2 ? data.assets.filter(a => {
     if (!a.units) return false;
     const buys = data.trades.filter(t => t.id === a.id && t.action === "Buy");
@@ -610,11 +625,7 @@ function Portfolio({ user }) {
             </button>
           </p>
         )}
-        {excluded > 0 && [0, 7, 8].includes(page) && (
-          <p className="notice">Snapshots excluded from performance: {excluded}. Their recorded costs differ from
-            the opening balances and trades for those dates. History is preserved. Daily gain needs two
-            matching snapshots on consecutive Sydney dates.</p>
-        )}
+        {[7, 8].includes(page) && historyNote}
         {overlaps.map(a => (
           <p key={a.id} className="notice">Check {a.id}: opening units and recorded buys are nearly identical.
             Both count toward holdings. Check your broker statement before correcting any overlap.</p>
@@ -672,6 +683,7 @@ function Portfolio({ user }) {
             history={history}
             cash={cash}
           />
+          {historyNote}
           </>
         )}
         {(page === 0 || page === 3) && rows.length > 0 && (
