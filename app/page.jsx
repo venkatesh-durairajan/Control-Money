@@ -9,7 +9,7 @@ import Planner from "./Planner";
 import { preset } from "./plan.mjs";
 import { Target } from "lucide-react";
 import Dividends from "./Dividends";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import {
   ChartPie,
   Layers,
@@ -196,6 +196,23 @@ export default function Home() {
     );
   return <Portfolio key={user || "guest"} user={user} />;
 }
+// Saved totals cannot reconstruct historical quotes after a backdated edit.
+// Check each distinct set of trades once and keep the stored history intact.
+function comparableHistory({ assets, trades, history = [] }) {
+  const ordered = [...trades].sort((a, b) => a.date.localeCompare(b.date));
+  const costs = new Map();
+  return history.filter(point => {
+    const count = ordered.filter(t => t.date <= point.date).length;
+    if (!costs.has(count)) {
+      const rows = positions({ assets, trades: ordered.slice(0, count) });
+      costs.set(count, rows.some(r => r.units && r.cost == null)
+        ? null : rows.reduce((sum, r) => sum + (r.units ? r.cost : 0), 0));
+    }
+    const cost = costs.get(count);
+    return cost == null || point.cost == null || Math.abs(cost - point.cost) < 0.005;
+  });
+}
+
 function Portfolio({ user }) {
   const [privacy, hide] = useState(false);
   const [selected, select] = useState(null);
@@ -367,9 +384,15 @@ function Portfolio({ user }) {
     const x = Object.fromEntries(new FormData(e.target));
     let d = structuredClone(data);
     let note = "";
-    if (edit.trade)
-      d.trades.push({ ...x, units: +x.units, price: +x.price, fee: +x.fee });
-    else {
+    if (edit.trade) {
+      const trade = { ...x, units: +x.units, price: +x.price, fee: +x.fee };
+      if (edit.index == null) d.trades.push(trade);
+      else {
+        if (data.trades[edit.index] !== edit.original)
+          return alert("Trade history changed. Close and reopen this trade.");
+        Object.assign(d.trades[edit.index], trade);
+      }
+    } else {
       const old = edit.id ? d.assets.find((a) => a.id === edit.id) : null;
       const a = {
         id: x.id.trim().toUpperCase().replace(/\.AX$/, ""),
@@ -448,7 +471,14 @@ function Portfolio({ user }) {
   }
 
   const date = today();
-  const daily = dailyReturn(data.history, data.trades, date);
+  const history = useMemo(() => comparableHistory(data), [data]);
+  const excluded = (data.history?.length ?? 0) - history.length;
+  const overlaps = page === 2 ? data.assets.filter(a => {
+    if (!a.units) return false;
+    const buys = data.trades.filter(t => t.id === a.id && t.action === "Buy");
+    return buys.length && Math.abs(buys.reduce((n, t) => n + t.units, 0) - a.units) < 0.00011;
+  }) : [];
+  const daily = dailyReturn(history, data.trades, date);
   const active = rows.find(a => a.id === (hover ?? selected));
   const estimates = new Map(data.assets.map(a => [a.id, openingCagr(a, date)]));
   const complete = owned > 0 && rows.every(a => !a.units || a.value != null);
@@ -580,6 +610,15 @@ function Portfolio({ user }) {
             </button>
           </p>
         )}
+        {excluded > 0 && [0, 7, 8].includes(page) && (
+          <p className="notice">Snapshots excluded from performance: {excluded}. Their recorded costs differ from
+            the opening balances and trades for those dates. History is preserved. Daily gain needs two
+            matching snapshots on consecutive Sydney dates.</p>
+        )}
+        {overlaps.map(a => (
+          <p key={a.id} className="notice">Check {a.id}: opening units and recorded buys are nearly identical.
+            Both count toward holdings. Check your broker statement before correcting any overlap.</p>
+        ))}
         {!!missing.length && (
           <small>Partial totals · Check highlighted fields in Holdings.</small>
         )}
@@ -630,7 +669,7 @@ function Portfolio({ user }) {
           <Performance
             trades={data.trades}
             scheduled={data.lastScheduled}
-            history={data.history}
+            history={history}
             cash={cash}
           />
           </>
@@ -753,9 +792,9 @@ function Portfolio({ user }) {
           </div>
         )}
         {privacy ? null : page === 8 ? (
-          <Insights rows={rows} data={data} cash={cash} />
+          <Insights rows={rows} data={{ ...data, history }} cash={cash} />
         ) : page === 7 ? (
-          <Reports data={data} cash={cash} />
+          <Reports data={{ ...data, history }} cash={cash} />
         ) : page === 6 ? (
           <Planner
             key={JSON.stringify(data.plan?.mix)}
@@ -817,6 +856,12 @@ function Portfolio({ user }) {
                       </td>
                       <td>{t.notes}</td>
                       <td>
+                        {t.action !== "DRP" && (
+                          <button disabled={busy} aria-label={"Edit trade " + t.id + " " + t.date}
+                            onClick={() => open({ trade: true, original: t, index: i })}>
+                            <Pencil /> Edit
+                          </button>
+                        )}
                         <button
                           disabled={busy}
                           onClick={() =>
@@ -1027,7 +1072,7 @@ function Portfolio({ user }) {
             <div className="line">
               <h2>
                 {edit.trade
-                  ? "Record trade"
+                  ? (edit.original ? "Edit trade" : "Record trade")
                   : edit.id
                     ? "Edit opening position"
                     : "New holding"}
@@ -1043,12 +1088,12 @@ function Portfolio({ user }) {
                     type="date"
                     label="Trade date"
                     name="date"
-                    value={today()}
+                    value={edit.original?.date ?? today()}
                     max={today()}
                   />
                   <label>
                     Investment
-                    <select name="id">
+                    <select name="id" defaultValue={edit.original?.id}>
                       {rows.map((a) => (
                         <option key={a.id}>{a.id}</option>
                       ))}
@@ -1056,15 +1101,15 @@ function Portfolio({ user }) {
                   </label>
                   <label>
                     Action
-                    <select name="action">
+                    <select name="action" defaultValue={edit.original?.action}>
                       <option>Buy</option>
                       <option>Sell</option>
                     </select>
                   </label>
-                  <Field label="Units" name="units" min="0.00000001" />
-                  <Field label="Unit price" name="price" min="0.00000001" />
-                  <Field label="Brokerage" name="fee" value={0} />
-                  <Field label="Notes" type="text" name="notes" optional />
+                  <Field label="Units" name="units" value={edit.original?.units} min="0.00000001" />
+                  <Field label="Unit price" name="price" value={edit.original?.price} min="0.00000001" />
+                  <Field label="Brokerage" name="fee" value={edit.original?.fee ?? 0} />
+                  <Field label="Notes" type="text" name="notes" value={edit.original?.notes} optional />
                 </>
               ) : (
                 <>
