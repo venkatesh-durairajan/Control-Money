@@ -121,6 +121,40 @@ function Field({
     </label>
   );
 }
+function OpeningFields({ edit }) {
+  const [units, setUnits] = useState(edit.units ?? "");
+  const [price, setPrice] = useState("");
+  const [fee, setFee] = useState("0");
+  const automatic = price !== "";
+  const total = units === "" ? "" : (Number(units) * Number(price) + Number(fee)).toFixed(2);
+
+  return (
+    <>
+      <Field label="Opening units or oz" name="units" value={edit.units}
+        onChange={(e) => setUnits(e.target.value)} />
+      {!edit.id && (
+        <>
+          <Field label="Purchase price per unit or oz" name="purchasePrice"
+            optional={Number(fee) === 0} onChange={(e) => setPrice(e.target.value)} />
+          <Field label="Brokerage" name="openingFee" value={0} optional
+            onChange={(e) => setFee(e.target.value)} />
+          <small>Enter a purchase price to calculate opening cost including brokerage,
+            or leave the price blank and enter the total cost directly.</small>
+        </>
+      )}
+      {automatic ? (
+        <label>
+          Opening cost (calculated)
+          <input name="cost" value={total} readOnly />
+        </label>
+      ) : (
+        <Field label="Opening cost (0 if free, blank if unknown)"
+          name="cost" value={edit.cost} optional />
+      )}
+    </>
+  );
+}
+
 export default function Home() {
   const [user, login] = useState(undefined);
   const [recovery, setRecovery] = useState(recovering);
@@ -1063,17 +1097,7 @@ function Portfolio({ user }) {
                       ))}
                     </select>
                   </label>
-                  <Field
-                    label="Opening units or oz"
-                    name="units"
-                    value={edit.units}
-                  />
-                  <Field
-                    label="Opening cost (0 if free, blank if unknown)"
-                    name="cost"
-                    value={edit.cost}
-                    optional
-                  />
+                  <OpeningFields edit={edit} />
                   <Field label="Purchase date (optional)" type="date" name="purchaseDate"
                     value={edit.purchaseDate} max={today()} optional />
                   <small>Estimated opening CAGR treats all opening units as bought on this date.
