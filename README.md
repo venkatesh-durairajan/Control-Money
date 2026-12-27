@@ -13,7 +13,7 @@ By default data stays in local storage for this browser and origin. Anyone using
 1. Create a Supabase project, run schema.sql once and invite your email. Disable public signups.
 2. Set the Supabase Auth site URL to the deployment URL. Configure NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local or Vercel. Never use a service role key.
 3. Import this repository as a Next.js project on Vercel, configure the variables, build and use Set or reset password with your existing invited email, then sign in with email and password. Import the workbook again after switching storage. Each account has one portfolio. Reload if a concurrent save is detected.
-4. The refresh endpoint requires a verified Supabase session. Opening the app fetches quotes in memory. Use Refresh to save updated prices. Optionally set METALS_API_KEY server-side for Metals.dev AUD bids. Yahoo ASX quotes may be delayed or unavailable. Refresh sends symbols to the server and retains previously entered prices on failure. Check source labels. Use Edit to enter a manual price.
+4. The refresh endpoint requires a verified Supabase session. Opening the app fetches quotes in memory. Use Refresh to save updated prices. Optionally set METALS_API_KEY server-side for Metals.dev AUD spot prices per troy ounce. Yahoo ASX quotes may be delayed or unavailable. Refresh sends symbols to the server and retains previously entered prices on failure. Check source labels. Use Edit to enter a manual price.
 
 ## Accounting
 
@@ -50,3 +50,8 @@ Overview shows Modified Dietz returns between available closing snapshots. Recor
 Annual reports begin in January 2027 and run through December. Reports exports Excel or prints to PDF. Tax reports run July through June, starting 1 July 2026. Only recorded transactions are included. The FIFO estimate assumes a resident individual, no outside gains or losses and no cost-base adjustments. Opening lots lack acquisition dates. Confirm actual tax lots with an adviser. Calendar entries are manually entered expectations.
 
 Sign in with your email and password. Existing accounts with a verified authenticator still use their code. New authenticator enrolment is unavailable.
+
+### Gold and silver refresh
+Opening the app, refreshing manually and running the daily snapshot share one Metals.dev Latest request per eight hours on demand. The first request after expiry fetches both AUD spot prices. Provider timestamps use Sydney time. The daily cron schedule is unchanged.
+
+The server uses POSTGRES_URL to create a singleton cache in control_money_private.metal_cache. Keep this schema private and use the same database for all deployments sharing a key. Failed attempts count toward the eight-hour interval. If the database or provider is unavailable, saved prices remain in place. The app makes at most 93 calls in a 31-day month with one persistent cache. Other uses of the key count separately.
