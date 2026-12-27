@@ -276,7 +276,6 @@ function Portfolio({ user }) {
       } catch {
         say("Could not load browser data");
       }
-      return;
     }
   }, []);
   const opened = useRef(false);
