@@ -649,3 +649,79 @@ select.holdingChoice {
   border-radius: 8px;
   background: #eff7f4;
 }
+
+/* Long fund names and quote sources can wrap without splitting amounts. */
+.holdingsTable {
+  container: holdings / inline-size;
+}
+.holdingsTable :is(td, th) {
+  padding: 12px 7px;
+  font-variant-numeric: tabular-nums;
+}
+.holdingsTable :is(thead th, td:first-child, small) {
+  white-space: normal;
+}
+.holdingsTable td:first-child {
+  width: 19%;
+  overflow-wrap: anywhere;
+}
+.holdingsTable td[data-label="Market price"] small {
+  max-width: 140px;
+  margin-left: auto;
+  overflow-wrap: anywhere;
+}
+.holdingsTable thead th:nth-child(3) {
+  width: 92px;
+}
+@container holdings (max-width: 1050px) {
+  .holdingsTable :is(table, tbody) { display: block; }
+  .holdingsTable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .holdingsTable tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    padding: 16px 6px;
+    border-bottom: 1px solid #dce7e3;
+  }
+  .holdingsTable :is(td, th) {
+    padding: 0;
+    text-align: left;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .holdingsTable .holdingGroup {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 12px;
+    background: #e0f0ea;
+  }
+  .holdingsTable .holdingGroup th:first-child { margin-right: auto; }
+  .holdingsTable .holdingGroup th:empty { display: none; }
+  .holdingsTable td:first-child {
+    width: auto;
+    grid-column: 1 / -2;
+  }
+  .holdingsTable td:last-child {
+    grid-area: 1 / -2 / 2 / -1;
+    text-align: right;
+  }
+  .holdingsTable td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 12px;
+    margin-bottom: 4px;
+    color: #526962;
+  }
+  .holdingsTable td[data-label="Market price"] small { margin-left: 0; }
+}
+@container holdings (max-width: 620px) {
+  .holdingsTable tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

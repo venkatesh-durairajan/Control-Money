@@ -847,7 +847,7 @@ function Portfolio({ user }) {
         ) : page === 5 ? (
           <Dividends {...{ data, save, cash, busy, db, Field }} />
         ) : (
-          <section className="table">
+          <section className={grouped || page === 4 ? "table holdingsTable" : "table"}>
             <h2>
               {page === 2
                 ? "Trade history"
@@ -939,13 +939,12 @@ function Portfolio({ user }) {
                             "Value",
                             "Gain",
                             "Return",
-                            "Est. CAGR",
                             "XIRR",
                             "Weight",
                           ]),
                       "",
                     ].map((n) => (
-                      <th key={n} title={n === "Est. CAGR" ? "Annualised price growth on opening units after 365 days. Excludes later trades and dividends." : n === "XIRR" ? "Annualised money-weighted return from the first tracked snapshot. Requires 365 days of investment history." : undefined}>{n}</th>
+                      <th key={n} title={n === "XIRR" ? "Annualised money-weighted return from the first tracked snapshot. Requires 365 days of investment history." : undefined}>{n}</th>
                     ))}
                   </tr>
                 </thead>
@@ -960,7 +959,7 @@ function Portfolio({ user }) {
                           {cash(section.value)}
                           {section.partial && " (partial)"}
                         </th>
-                        <th colSpan={4}></th>
+                        <th colSpan={3}></th>
                         <th>{value ? pct(section.value / value) : "—"}</th>
                         <th></th>
                       </tr>
@@ -1036,30 +1035,29 @@ function Portfolio({ user }) {
                           ))
                         ) : (
                           <>
-                            <td>
+                            <td data-label="Units">
                               {+a.units.toFixed(8)}
                               {a.type === "Metal" ? " oz" : ""}
                             </td>
-                            <td title="Recorded cost including fees divided by units held">
+                            <td data-label="Avg. purchase price" title="Recorded cost including fees divided by units held">
                               {cash(a.units > 0 && a.cost != null ? a.cost / a.units : null)}
                             </td>
-                            <td>
+                            <td data-label="Market price">
                               {cash(a.price)}
                               <small>{a.source}</small>
                             </td>
-                            <td>{cash(a.cost)}</td>
-                            <td>
+                            <td data-label="Cost">{cash(a.cost)}</td>
+                            <td data-label="Value">
                               <strong>{cash(a.value)}</strong>
                             </td>
-                            <td className={tone(a.gain)}>{cash(a.gain)}</td>
-                            <td className={tone(a.gain)}>
+                            <td data-label="Gain" className={tone(a.gain)}>{cash(a.gain)}</td>
+                            <td data-label="Return" className={tone(a.gain)}>
                               {a.cost && a.gain != null
                                 ? pct(a.gain / a.cost)
                                 : "—"}
                             </td>
-                            <td>{a.units > 0 ? pct(estimates.get(a.id)) : "—"}</td>
-                            <td>{pct(returns.holdings.get(a.id))}</td>
-                            <td>
+                            <td data-label="XIRR">{pct(returns.holdings.get(a.id))}</td>
+                            <td data-label="Weight">
                               {!a.units
                                 ? "0.00%"
                                 : a.value != null
