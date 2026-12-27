@@ -16,6 +16,7 @@ export default function Performance({ history = [], scheduled, trades, cash }) {
     first = dots[0],
     point = dots.find((h) => h.date === focus) || end;
   const result = performance(dots, trades);
+  const span = first ? (Date.parse(end.date) - Date.parse(first.date)) / 86400000 : 0;
   const pct = (n) => (n == null ? "—" : (100 * n).toFixed(2) + "%");
   const delta = end?.value - first?.value;
   const lo = Math.min(...dots.map((h) => h.value)),
@@ -54,25 +55,27 @@ export default function Performance({ history = [], scheduled, trades, cash }) {
           ))}
         </div>
       </div>
+      <div className="line">
+        <div>
+          Net invested<b>{result ? cash(result.net) : "—"}</b>
+        </div>
+        <div>
+          Investment gain<b>{result ? cash(result.gain) : "—"}</b>
+        </div>
+        <div>
+          Period return<b>{pct(result?.rate)}</b>
+        </div>
+        <div>
+          Value CAGR<b>{pct(result?.cagr)}</b>
+        </div>
+        <div>
+          Annualised XIRR<b>{pct(result?.xirr)}</b>
+        </div>
+      </div>
+      {span < 365 && (
+        <small>Value CAGR and XIRR need snapshots at least 365 days apart. This range covers {span} {span === 1 ? "day" : "days"}.</small>
+      )}
       {result ? (
-        <>
-          <div className="line">
-            <div>
-              Net invested<b>{cash(result.net)}</b>
-            </div>
-            <div>
-              Investment gain<b>{cash(result.gain)}</b>
-            </div>
-            <div>
-              Period return<b>{pct(result.rate)}</b>
-            </div>
-            <div>
-              Value CAGR<b>{pct(result.cagr)}</b>
-            </div>
-            <div>
-              Annualised XIRR<b>{pct(result.xirr)}</b>
-            </div>
-          </div>
           <small>
             {label(first.date)} – {label(end.date)} · Modified Dietz return.
             Buys and net sale proceeds are external flows. Recorded DRP income
@@ -81,10 +84,9 @@ export default function Performance({ history = [], scheduled, trades, cash }) {
             are excluded. Backdated trades or opening balance edits can distort
             returns. Value CAGR measures compound annual growth in portfolio
             value, including buys and sales. Use XIRR to account for their timing.
-            Both require 365 days. CAGR needs a positive opening value and
+            CAGR needs a positive opening value and
             XIRR needs a single change in cash flow sign.
           </small>
-        </>
       ) : (
         <small>Two dated snapshots are needed to measure returns.</small>
       )}

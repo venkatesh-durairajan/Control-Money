@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dailyReturn, openingCagr } from "./app/dashboard.mjs";
+import { comparableHistory, dailyReturn, openingCagr } from "./app/dashboard.mjs";
 
 test("daily gain removes buys and requires consecutive Sydney snapshots", () => {
   const date = "2027-01-01";
@@ -18,4 +18,14 @@ test("opening CAGR uses the original units and requires a full year", () => {
   assert.ok(Math.abs(openingCagr(a,today)-0.1)<1e-9);
   for (const patch of [{cost:0},{price:null},{purchaseDate:""},{purchaseDate:"2026-12-31"},{purchaseDate:"2028-01-01"}])
     assert.equal(openingCagr({...a,...patch},today), null);
+});
+
+test("excluded snapshots explain cost mismatches without modifying saved history", () => {
+  const assets = [{id:"IVV", units:10, cost:100, price:12, weights:[100]}];
+  const history = [85,100,null,100.004].map((cost,i) => ({date:"2027-01-0"+(i+1), cost}));
+  const original = structuredClone(history);
+  const result = comparableHistory({assets, trades:[], history});
+  assert.deepEqual(result.history, history.slice(1));
+  assert.deepEqual(result.excluded, [{date:"2027-01-01", saved:85, expected:100}]);
+  assert.deepEqual(history, original);
 });

@@ -17,3 +17,23 @@ export function openingCagr(asset, today) {
   const rate = (asset.units * asset.price / asset.cost) ** (365 / days) - 1;
   return Number.isFinite(rate) ? rate : null;
 }
+
+import { positions } from "./model.mjs";
+export function comparableHistory({ assets, trades, history = [] }) {
+  const ordered = [...trades].sort((a, b) => a.date.localeCompare(b.date));
+  const costs = new Map();
+  const excluded = [];
+  const included = history.filter(point => {
+    const count = ordered.filter(t => t.date <= point.date).length;
+    if (!costs.has(count)) {
+      const rows = positions({ assets, trades: ordered.slice(0, count) });
+      costs.set(count, rows.some(r => r.units && r.cost == null)
+        ? null : rows.reduce((sum, r) => sum + (r.units ? r.cost : 0), 0));
+    }
+    const cost = costs.get(count);
+    if (cost == null || point.cost == null || Math.abs(cost - point.cost) < 0.005) return true;
+    excluded.push({ date: point.date, saved: point.cost, expected: cost });
+    return false;
+  });
+  return { history: included, excluded };
+}

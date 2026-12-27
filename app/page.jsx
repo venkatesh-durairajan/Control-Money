@@ -97,7 +97,7 @@ const formatCash = (n) =>
 const pct = (n) => (Number.isFinite(n) ? (100 * n).toFixed(2) + "%" : "—");
 const tone = (n) => (n > 0 ? "up" : n < 0 ? "down" : "");
 import { day as today, record, persist, refreshPortfolio } from "./history.mjs";
-import { dailyReturn, openingCagr } from "./dashboard.mjs";
+import { comparableHistory, dailyReturn, openingCagr } from "./dashboard.mjs";
 import Performance from "./Performance";
 function Field({
   label,
@@ -251,21 +251,6 @@ export default function Home() {
 }
 // Saved totals cannot reconstruct historical quotes after a backdated edit.
 // Check each distinct set of trades once and keep the stored history intact.
-function comparableHistory({ assets, trades, history = [] }) {
-  const ordered = [...trades].sort((a, b) => a.date.localeCompare(b.date));
-  const costs = new Map();
-  return history.filter(point => {
-    const count = ordered.filter(t => t.date <= point.date).length;
-    if (!costs.has(count)) {
-      const rows = positions({ assets, trades: ordered.slice(0, count) });
-      costs.set(count, rows.some(r => r.units && r.cost == null)
-        ? null : rows.reduce((sum, r) => sum + (r.units ? r.cost : 0), 0));
-    }
-    const cost = costs.get(count);
-    return cost == null || point.cost == null || Math.abs(cost - point.cost) < 0.005;
-  });
-}
-
 function Portfolio({ user }) {
   const [privacy, hide] = useState(false);
   const [selected, select] = useState(null);
@@ -536,11 +521,7 @@ function Portfolio({ user }) {
   }
 
   const date = today();
-  const history = useMemo(() => comparableHistory(data), [data]);
-  const excluded = useMemo(() => {
-    const included = new Set(history);
-    return (data.history ?? []).filter(point => !included.has(point));
-  }, [data.history, history]);
+  const { history, excluded } = useMemo(() => comparableHistory(data), [data]);
   const historyNote = excluded.length > 0 && (
     <details>
       <summary style={{ cursor: "pointer" }}>
@@ -549,8 +530,16 @@ function Portfolio({ user }) {
       <small>
         These saved snapshots have different costs from the opening balances and trades
         for those dates. Performance calculations skip them.{" "}
-        {excluded.map(point => point.date.split("-").reverse().join("/")).join(", ")}
+        Check opening balances and backdated trades against your records.
       </small>
+      {excluded.map(({ date, saved, expected }) => (
+        <div key={date} className="line">
+          <b>{date.split("-").reverse().join("/")}</b>
+          <span>Saved cost {cash(saved)}</span>
+          <span>Recalculated cost {cash(expected)}</span>
+          <span>Difference {cash(saved - expected)}</span>
+        </div>
+      ))}
     </details>
   );
   const overlaps = page === 2 ? data.assets.filter(a => {
@@ -749,6 +738,23 @@ function Portfolio({ user }) {
             cash={cash}
           />
           {historyNote}
+          {rows.some(r => r.units > 0) && (
+            <details>
+              <summary>Estimated opening CAGR by holding</summary>
+              <small>Each estimate treats opening units as one purchase at the recorded cost. It uses the latest price and excludes later trades and dividends.</small>
+              {data.assets.filter(a => rows.some(r => r.id === a.id && r.units > 0)).map(a => (
+                <div className="line" key={a.id}>
+                  <b>{a.id}</b>
+                  <span>{!a.units ? "No opening position"
+                    : !a.cost ? "Requires a positive opening cost"
+                    : !a.purchaseDate ? "Add a purchase date in Edit holding"
+                    : !a.price ? "Requires a positive price"
+                    : estimates.get(a.id) == null ? "Requires 365 days from purchase"
+                    : pct(estimates.get(a.id)) + " since " + a.purchaseDate}</span>
+                </div>
+              ))}
+            </details>
+          )}
           </>
         )}
         {(page === 0 || page === 3) && rows.length > 0 && (
