@@ -804,7 +804,8 @@ function Portfolio({ user }) {
                         ? labels
                         : [
                             "Units",
-                            "Unit price",
+                            "Avg. purchase price",
+                            "Market price",
                             "Cost",
                             "Value",
                             "Gain",
@@ -821,7 +822,7 @@ function Portfolio({ user }) {
                   <tbody key={section.name || "all"}>
                     {grouped && (
                       <tr className="holdingGroup">
-                        <th scope="rowgroup" colSpan={4}>
+                        <th scope="rowgroup" colSpan={5}>
                           {section.name} · {section.members.length}
                         </th>
                         <th>
@@ -907,6 +908,9 @@ function Portfolio({ user }) {
                             <td>
                               {+a.units.toFixed(8)}
                               {a.type === "Metal" ? " oz" : ""}
+                            </td>
+                            <td title="Recorded cost including fees divided by units held">
+                              {cash(a.units > 0 && a.cost != null ? a.cost / a.units : null)}
                             </td>
                             <td>
                               {cash(a.price)}
