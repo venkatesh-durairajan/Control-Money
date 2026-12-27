@@ -4,7 +4,7 @@ export const day = (now = new Date()) =>
     now,
   );
 export const ranges = ["1D", "1W", "1M", "3M", "6M", "1Y", "All"];
-export function windowed(history, range, until = day()) {
+export function rangeStart(range, until) {
   const start = new Date(until);
   if (range.endsWith("M") || range === "1Y") {
     const d = start.getUTCDate();
@@ -16,7 +16,10 @@ export function windowed(history, range, until = day()) {
     last.setUTCMonth(last.getUTCMonth() + 1, 0);
     start.setUTCDate(Math.min(last.getUTCDate(), d));
   } else start.setUTCDate(start.getUTCDate() - (range === "1D" ? 1 : 7));
-  const from = range === "All" ? "" : start.toISOString().slice(0, 10);
+  return range === "All" ? "" : start.toISOString().slice(0, 10);
+}
+export function windowed(history, range, until = day()) {
+  const from = rangeStart(range, until);
   return history.filter((h) => h.date >= from && h.date <= until);
 }
 function snapshot(d, now = new Date()) {

@@ -32,3 +32,17 @@ test("withhold unsupported returns and keep live values before tracking", () => 
   assert.equal(attribution({assets,history,trades:[]},"2027-12-31").holdings.get("IVV"),null);
   assert.equal(attribution({assets:[{...assets[0],price:null}],history,trades:[]},today).groups[0].result,null);
 });
+
+import { priceReturns } from "./app/attribution.mjs";
+test("price growth uses unit prices from 2027, independently of purchases", () => {
+  const points = [...history, {date:"2027-07-01",prices:{IVV:15}},
+    {date:"2027-09-30",prices:{IVV:20}}, {date:"2027-12-01",prices:{IVV:24}}];
+  const row = {id:"IVV",price:30};
+  const stats = priceReturns(row, points, today);
+  assert.deepEqual(stats.periods,[.25,.5,1,2]);
+  assert.equal(stats.cagr,2);
+  assert.equal(priceReturns(row,points,"2027-12-31").cagr,null);
+  assert.equal(priceReturns(row,history,today).periods[0],null);
+  assert.equal(priceReturns({...row,price:null},points,today).cagr,null);
+  assert.equal(priceReturns({id:"BEMG",price:30},points,today).cagr,null);
+});

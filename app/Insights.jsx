@@ -3,6 +3,7 @@ import { analyse, comparison } from "./insights.mjs";
 import { sources } from "./sources.mjs";
 import { windowed, ranges } from "./history.mjs";
 import { performance } from "./returns.mjs";
+import { pricePeriods, priceReturns } from "./attribution.mjs";
 import "./insights.css";
 
 const pct = (n) => (Number.isFinite(n) ? (n * 100).toFixed(2) + "%" : "—");
@@ -122,6 +123,33 @@ export default function Insights({ rows, data, cash, returns }) {
           only.
         </p>
       )}
+      <section className="table">
+        <h2>Individual investment performance</h2>
+        <table>
+          <thead><tr>
+            <th>Investment</th>
+            {pricePeriods.map(period => <th key={period}>{period}</th>)}
+            <th>Price CAGR</th><th>XIRR</th>
+          </tr></thead>
+          <tbody>
+            {rows.map(row => {
+              const stats = priceReturns(row, data.history, returns.to);
+              return (
+                <tr key={row.id}>
+                  <th scope="row">{row.id}</th>
+                  {stats.periods.map((rate, i) => <td key={pricePeriods[i]}>{pct(rate)}</td>)}
+                  <td title={stats.from && "Since " + stats.from}>{pct(stats.cagr)}</td>
+                  <td>{pct(returns.holdings.get(row.id))}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <small>Tracking starts 1 January 2027, Sydney time. Price returns exclude dividends and use
+          the latest price against a snapshot on or up to five days before each cutoff.
+          CAGR starts at the first recorded price. XIRR reflects your cash flows.
+          Both annual rates require 365 days. A dash means the rate is unavailable.</small>
+      </section>
       <section className="table">
         <h2>Core vs Satellite</h2>
         <small>{returns.from

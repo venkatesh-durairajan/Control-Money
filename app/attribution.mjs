@@ -1,3 +1,4 @@
+import { rangeStart } from "./history.mjs";
 import { positions, sum } from "./model.mjs";
 import { holdingGroups } from "./groups.mjs";
 import { performance } from "./returns.mjs";
@@ -40,4 +41,24 @@ export function attribution({ assets, trades, history = [] }, today) {
       name: g.name, value: g.partial ? null : g.value, result: measure(g.members),
     })),
   };
+}
+
+export const pricePeriods = ["1M", "3M", "6M", "1Y"];
+
+export function priceReturns({ id, price }, history, today) {
+  const points = history.filter(h => h.date >= "2027-01-01" && h.date <= today &&
+    Number.isFinite(h.prices?.[id]) && h.prices[id] > 0);
+  const valid = Number.isFinite(price) && price > 0;
+  const days = (a, b) => (Date.parse(b) - Date.parse(a)) / 86400000;
+  const periods = pricePeriods.map(period => {
+    const cutoff = rangeStart(period, today);
+    const start = points.findLast(h => h.date <= cutoff);
+    if (!valid || !start || days(start.date, cutoff) > 5) return null;
+    return price / start.prices[id] - 1;
+  });
+  const first = points[0];
+  const span = first && days(first.date, today);
+  const cagr = valid && span >= 365
+    ? (price / first.prices[id]) ** (365 / span) - 1 : null;
+  return { periods, cagr, from: first?.date };
 }

@@ -939,12 +939,11 @@ function Portfolio({ user }) {
                             "Value",
                             "Gain",
                             "Return",
-                            "XIRR",
                             "Weight",
                           ]),
                       "",
                     ].map((n) => (
-                      <th key={n} title={n === "XIRR" ? "Annualised money-weighted return from the first tracked snapshot. Requires 365 days of investment history." : undefined}>{n}</th>
+                      <th key={n}>{n}</th>
                     ))}
                   </tr>
                 </thead>
@@ -959,7 +958,7 @@ function Portfolio({ user }) {
                           {cash(section.value)}
                           {section.partial && " (partial)"}
                         </th>
-                        <th colSpan={3}></th>
+                        <th colSpan={2}></th>
                         <th>{value ? pct(section.value / value) : "—"}</th>
                         <th></th>
                       </tr>
@@ -1056,7 +1055,6 @@ function Portfolio({ user }) {
                                 ? pct(a.gain / a.cost)
                                 : "—"}
                             </td>
-                            <td data-label="XIRR">{pct(returns.holdings.get(a.id))}</td>
                             <td data-label="Weight">
                               {!a.units
                                 ? "0.00%"
