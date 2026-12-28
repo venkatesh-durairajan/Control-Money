@@ -7,7 +7,7 @@ const cashFlow = (t) =>
     : (t.action === "Buy" ? 1 : -1) * t.units * t.price + t.fee;
 
 // Solve in log-rate space. Suppress ambiguous non-conventional cash flows.
-export function performance(points, trades) {
+export function performance(points, trades, { fullYear = false } = {}) {
   if (points.length < 2) return null;
   const a = points[0],
     b = points.at(-1);
@@ -36,7 +36,7 @@ export function performance(points, trades) {
   const firstPositive = series.findIndex(([, v]) => v > 0);
   let xirr = null;
   if (
-    span >= 365 &&
+    (fullYear || span >= 365) &&
     firstPositive > 0 &&
     series.slice(firstPositive).every(([, v]) => v > 0)
   ) {

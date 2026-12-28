@@ -1,4 +1,5 @@
 "use client";
+import Yearly from "./Yearly";
 import { attribution } from "./attribution.mjs";
 import Insights from "./Insights";
 import { ChartColumn } from "lucide-react";
@@ -716,6 +717,7 @@ function Portfolio({ user }) {
             missing={missingDates}
             cash={cash}
           />
+          <Yearly history={history} trades={data.trades} today={date} />
           </>
         )}
         {(page === 0 || page === 3) && rows.length > 0 && (

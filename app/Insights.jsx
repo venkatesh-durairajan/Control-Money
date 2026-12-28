@@ -1,3 +1,4 @@
+import Yearly from "./Yearly";
 import { useState, useEffect, useMemo } from "react";
 import { analyse, comparison, holdingRankings } from "./insights.mjs";
 import { sources } from "./sources.mjs";
@@ -146,6 +147,7 @@ export default function Insights({ rows, data, cash, returns }) {
           CAGR starts at the first recorded price. XIRR reflects your cash flows.
           Both annual rates require 365 days. A dash means the rate is unavailable.</small>
       </section>
+      <Yearly history={data.history} today={returns.to} rows={rows} />
       <section className="table">
         <h2>Core vs Satellite</h2>
         <small>{returns.from
