@@ -145,3 +145,15 @@ export function comparison(points, trades, markets) {
     };
   });
 }
+
+export function holdingRankings(gains) {
+  const rates = gains.filter(a => Number.isFinite(a.cost) && a.cost > 0)
+    .sort((a, b) => b.gain / b.cost - a.gain / a.cost);
+  const count = Math.min(3, Math.floor(rates.length / 2));
+  return {
+    best: rates.slice(0, Math.min(3, Math.ceil(rates.length / 2))),
+    worst: rates.slice().reverse().slice(0, count),
+    largestGains: gains.filter(a => a.gain > 0).slice(0, 3),
+    largestLosses: gains.filter(a => a.gain < 0).reverse().slice(0, 3),
+  };
+}

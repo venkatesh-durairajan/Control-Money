@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyse, comparison } from "./app/insights.mjs";
+import { analyse, comparison, holdingRankings } from "./app/insights.mjs";
 import { parseFund } from "./app/sources.mjs";
 import snapshot from "./app/api/insights/snapshot.json" with { type: "json" };
 const row = (id, value) => ({ id, units: 1, value });
@@ -68,4 +68,17 @@ test("issuer parsing handles quoted fields, rejects missing data", () => {
   assert.equal(f.date, "2026-12-24");
   assert.deepEqual(f.stocks[0], ["ABC US", "ABC, Inc", "Health Care", 99]);
   assert.throws(() => parseFund("IOZ", "unavailable"));
+});
+
+test("rank return on cost separately from dollar gain for open positions", () => {
+  const holdings = [
+    ["NDQ", 35000, 20000], ["IVV", 49000, 12000], ["CBA", 0, 7500],
+    ["ASIA", 10000, 7000], ["EXUS", 2000, 40], ["A", 100, -20], ["B", 5000, -100],
+  ].map(([id, cost, gain]) => ({ ...row(id, cost + gain), cost, gain }));
+  const ranks = holdingRankings(analyse(holdings, {}).gains);
+  const ids = list => list.map(a => a.id);
+  assert.deepEqual(ids(ranks.best), ["ASIA", "NDQ", "IVV"]);
+  assert.deepEqual(ids(ranks.worst), ["A", "B", "EXUS"]);
+  assert.deepEqual(ids(ranks.largestGains), ["NDQ", "IVV", "CBA"]);
+  assert.deepEqual(ids(ranks.largestLosses), ["B", "A"]);
 });

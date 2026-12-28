@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { analyse, comparison } from "./insights.mjs";
+import { analyse, comparison, holdingRankings } from "./insights.mjs";
 import { sources } from "./sources.mjs";
 import { windowed, ranges } from "./history.mjs";
 import { performance } from "./returns.mjs";
@@ -109,11 +109,7 @@ export default function Insights({ rows, data, cash, returns }) {
   const top = ranked.slice(0, 3);
   const funds = ranked.filter((a) => Object.hasOwn(sources, a.id));
   const covered = companies.reduce((n, c) => n + c.value, 0);
-  const winners = gains.filter((x) => x.gain > 0).slice(0, 3);
-  const losers = gains
-    .filter((x) => x.gain < 0)
-    .reverse()
-    .slice(0, 3);
+  const { best, worst, largestGains, largestLosses } = holdingRankings(gains);
   return (
     <div className="intelligence">
       {missing.length > 0 && (
@@ -242,22 +238,32 @@ export default function Insights({ rows, data, cash, returns }) {
               </small>
             </section>
             <section>
-              <h2>Best and worst performers</h2>
+              <h2>Holding rankings</h2>
               <small>
-                Ranked by unrealised dollar gain on open positions with known
-                cost. Percentages show return on cost.
+                Percentage rankings compare unrealised return on cost. Zero-cost holdings
+                qualify for dollar rankings only. A low return can still be positive.
               </small>
-              {[winners, losers].map((group, i) => (
-                <div key={i}>
-                  <h3>{i ? "Largest losses" : "Largest gains"}</h3>
+              {[
+                ["Best performers · %", best, true],
+                ["Worst performers · %", worst, true],
+                ["Largest gains · AUD", largestGains, false],
+                ["Largest losses · AUD", largestLosses, false],
+              ].map(([title, group, byRate]) => (
+                <div key={title}>
+                  <h3>{title}</h3>
                   {!group.length && <small>None recorded</small>}
-                  {group.map((a) => (
-                    <div className="gainRow" key={a.id}>
-                      <strong>{a.id}</strong>
-                      <b className={i ? "down" : "up"}>{cash(a.gain)}</b>
-                      <span>{pct(a.cost ? a.gain / a.cost : null)}</span>
-                    </div>
-                  ))}
+                  {group.map((a) => {
+                    const rate = pct(a.cost > 0 ? a.gain / a.cost : null);
+                    return (
+                      <div className="gainRow" key={a.id}>
+                        <strong>{a.id}</strong>
+                        <b className={a.gain < 0 ? "down" : a.gain > 0 ? "up" : ""}>
+                          {byRate ? rate : cash(a.gain)}
+                        </b>
+                        <span>{byRate ? cash(a.gain) : rate}</span>
+                      </div>
+                    );
+                  })}
                 </div>
               ))}
             </section>
