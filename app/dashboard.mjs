@@ -1,11 +1,40 @@
 import { positions } from "./model.mjs";
 import { performance } from "./returns.mjs";
 
-export function dailyReturn(history = [], trades, today) {
+function dailyPoints(history, today) {
   const previous = new Date(Date.parse(today) - 86400000).toISOString().slice(0, 10);
   const start = history.find(h => h.date === previous);
   const end = history.find(h => h.date === today);
+  return [start, end];
+}
+
+export function dailyReturn(history = [], trades, today) {
+  const [start, end] = dailyPoints(history, today);
   return start && end ? performance([start, end], trades) : null;
+}
+
+export function dailyHoldings(history, { assets, trades }, today) {
+  const results = new Map();
+  const points = dailyPoints(history, today);
+  if (!points.every(p => p?.prices)) return results;
+
+  // Use the units held on each date, including sales and reinvestments.
+  const [before, after] = points.map(p =>
+    positions({ assets, trades: trades.filter(t => t.date <= p.date) })
+  );
+  const events = trades.filter(t => t.date === today);
+  for (const [i, { id }] of before.entries()) {
+    const flows = events.filter(t => t.id === id);
+    if (!before[i].units && !after[i].units && !flows.length) continue;
+    const values = points.map(({ date, prices }, index) => {
+      const units = index ? after[i].units : before[i].units;
+      const price = prices[id];
+      const value = !units ? 0 : Number.isFinite(price) && price > 0 ? units * price : null;
+      return { date, value };
+    });
+    if (values.every(p => p.value != null)) results.set(id, performance(values, flows));
+  }
+  return results;
 }
 
 // Treat the opening position as a single purchase. Later trades don't

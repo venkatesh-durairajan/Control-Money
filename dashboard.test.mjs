@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { comparableHistory, dailyReturn, openingCagr } from "./app/dashboard.mjs";
+import { comparableHistory, dailyHoldings, dailyReturn, openingCagr } from "./app/dashboard.mjs";
 
 test("daily gain removes buys and requires consecutive Sydney snapshots", () => {
   const date = "2027-01-01";
@@ -42,4 +42,31 @@ test("Sydney baseline and corrected units use saved quotes without overwriting o
   assert.deepEqual(data.history,original);
   assets.push({...asset,id:"IOZ"});
   assert.deepEqual(comparableHistory({...data, assets}),{history:[],missing:["2027-01-01"]});
+});
+
+test("daily holdings reconcile fractional buys, full sales, metals and DRP", () => {
+  const today = "2027-01-02";
+  const assets = ["IVV","CBA","GOLD","EXUS","BEMG"].map(id => ({
+    id, units: ["EXUS","BEMG"].includes(id) ? 0 : 1, cost:0, price:999, weights:[100],
+  }));
+  const trades = [
+    {date:today,id:"EXUS",action:"Buy",units:0.5,price:20,fee:1},
+    {date:today,id:"CBA",action:"Sell",units:1,price:15,fee:1},
+    {date:today,id:"IVV",action:"DRP",units:1,price:10,fee:0,ex:"2027-01-01",amount:10,credit:0,balance:0},
+  ];
+  const history = [
+    {date:"2027-01-01",value:120,prices:{IVV:10,CBA:10,GOLD:100}},
+    {date:today,value:124,prices:{IVV:11,GOLD:90,EXUS:24}},
+  ];
+  const changes = dailyHoldings(history,{assets,trades},today);
+  assert.equal(changes.get("IVV").gain,12);
+  assert.equal(changes.get("GOLD").rate,-0.1);
+  assert.equal(changes.get("EXUS").gain,1);
+  assert.equal(changes.get("EXUS").rate,null);
+  assert.equal(changes.get("CBA").gain,4);
+  assert.equal(changes.has("BEMG"),false);
+  assert.equal([...changes.values()].reduce((n,r)=>n+r.gain,0),dailyReturn(history,trades,today).gain);
+  assert.equal(dailyHoldings(history.slice(1),{assets,trades},today).size,0);
+  delete history[0].prices.GOLD;
+  assert.equal(dailyHoldings(history,{assets,trades},today).has("GOLD"),false);
 });

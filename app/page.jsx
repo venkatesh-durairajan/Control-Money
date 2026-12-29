@@ -99,7 +99,7 @@ const formatCash = (n) =>
 const pct = (n) => (Number.isFinite(n) ? (100 * n).toFixed(2) + "%" : "—");
 const tone = (n) => (n > 0 ? "up" : n < 0 ? "down" : "");
 import { day as today, record, persist, refreshPortfolio } from "./history.mjs";
-import { comparableHistory, dailyReturn, openingCagr } from "./dashboard.mjs";
+import { comparableHistory, dailyHoldings, dailyReturn, openingCagr } from "./dashboard.mjs";
 import Performance from "./Performance";
 function Field({
   label,
@@ -251,6 +251,15 @@ export default function Home() {
     );
   return <Portfolio key={user || "guest"} user={user} />;
 }
+function DailyChange({ result, cash }) {
+  return (
+    <td data-label="Daily gain/loss" className={tone(result?.gain)}>
+      {result ? cash(result.gain) : "—"}
+      {result && <small style={{ color: "inherit" }}>{pct(result.rate)}</small>}
+    </td>
+  );
+}
+
 function Portfolio({ user }) {
   const [privacy, hide] = useState(false);
   const [selected, select] = useState(null);
@@ -527,6 +536,7 @@ function Portfolio({ user }) {
     const buys = data.trades.filter(t => t.id === a.id && t.action === "Buy");
     return buys.length && Math.abs(buys.reduce((n, t) => n + t.units, 0) - a.units) < 0.00011;
   }) : [];
+  const changes = useMemo(() => dailyHoldings(history, data, date), [history, data, date]);
   const daily = dailyReturn(history, data.trades, date);
   const active = rows.find(a => a.id === (hover ?? selected));
   const estimates = new Map(data.assets.map(a => [a.id, openingCagr(a, date)]));
@@ -939,7 +949,8 @@ function Portfolio({ user }) {
                             "Market price",
                             "Cost",
                             "Value",
-                            "Gain",
+                            "Daily gain/loss",
+                            "Total gain",
                             "Return",
                             "Weight",
                           ]),
@@ -960,7 +971,7 @@ function Portfolio({ user }) {
                           {cash(section.value)}
                           {section.partial && " (partial)"}
                         </th>
-                        <th colSpan={2}></th>
+                        <th colSpan={3}></th>
                         <th>{value ? pct(section.value / value) : "—"}</th>
                         <th></th>
                       </tr>
@@ -1051,7 +1062,8 @@ function Portfolio({ user }) {
                             <td data-label="Value">
                               <strong>{cash(a.value)}</strong>
                             </td>
-                            <td data-label="Gain" className={tone(a.gain)}>{cash(a.gain)}</td>
+                            <DailyChange result={changes.get(a.id)} cash={cash} />
+                            <td data-label="Total gain" className={tone(a.gain)}>{cash(a.gain)}</td>
                             <td data-label="Return" className={tone(a.gain)}>
                               {a.cost && a.gain != null
                                 ? pct(a.gain / a.cost)
