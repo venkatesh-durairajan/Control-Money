@@ -99,7 +99,7 @@ const formatCash = (n) =>
 const pct = (n) => (Number.isFinite(n) ? (100 * n).toFixed(2) + "%" : "—");
 const tone = (n) => (n > 0 ? "up" : n < 0 ? "down" : "");
 import { day as today, record, persist, refreshPortfolio } from "./history.mjs";
-import { comparableHistory, dailySummary, openingCagr } from "./dashboard.mjs";
+import { asxMovement, comparableHistory, dailySummary, openingCagr } from "./dashboard.mjs";
 import Performance from "./Performance";
 function Field({
   label,
@@ -261,6 +261,7 @@ function DailyChange({ result, cash }) {
 }
 
 function Portfolio({ user }) {
+  const [quotes, setQuotes] = useState({});
   const [privacy, hide] = useState(false);
   const [selected, select] = useState(null);
   const [hover, preview] = useState(null);
@@ -407,6 +408,7 @@ function Portfolio({ user }) {
       );
       saved.current = stored;
       set(view);
+      setQuotes(conflict ? {} : q);
       if (conflict)
         return say("Latest portfolio loaded. Refresh again for new prices.");
       say(
@@ -536,6 +538,7 @@ function Portfolio({ user }) {
     const buys = data.trades.filter(t => t.id === a.id && t.action === "Buy");
     return buys.length && Math.abs(buys.reduce((n, t) => n + t.units, 0) - a.units) < 0.00011;
   }) : [];
+  const movement = asxMovement(rows, quotes);
   const { daily, changes } = useMemo(() => dailySummary(data, date), [data, date]);
   const active = rows.find(a => a.id === (hover ?? selected));
   const estimates = new Map(data.assets.map(a => [a.id, openingCagr(a, date)]));
@@ -709,8 +712,15 @@ function Portfolio({ user }) {
               <b className={tone(daily?.gain)}>
                 {daily ? cash(daily.gain) + " · " + pct(daily.rate) : "—"}
               </b>
-              <small>{daily ? "Since yesterday’s Sydney snapshot" : "Needs snapshots for today and yesterday in Sydney"}</small>
+              <small>{daily ? "All holdings since yesterday’s Sydney snapshot" : "Needs snapshots for today and yesterday in Sydney"}</small>
             </div>
+            {movement && (
+              <div>
+                <strong>ASX vs previous close</strong>
+                <b className={tone(movement.gain)}>{cash(movement.gain)} · {pct(movement.rate)}</b>
+                <small>{movement.session} vs {movement.closeDate} · Current units, excluding metals. Yahoo quotes may be delayed.</small>
+              </div>
+            )}
             {!privacy && [250000, 500000, 1000000].map(goal => (
               <div key={goal}>
                 <strong>{goal === 1000000 ? "$1M" : "$" + goal / 1000 + "K"} milestone</strong>
@@ -1056,6 +1066,9 @@ function Portfolio({ user }) {
                             <td data-label="Market price">
                               {cash(a.price)}
                               <small>{a.source}</small>
+                              {quotes[a.id]?.close && quotes[a.id].source === a.source && quotes[a.id].price === a.price && (
+                                <small>Prev. close {cash(quotes[a.id].close)}</small>
+                              )}
                             </td>
                             <td data-label="Cost">{cash(a.cost)}</td>
                             <td data-label="Value">

@@ -89,3 +89,18 @@ export function comparableHistory({ assets, trades, history = [] }, from = "2027
   }
   return { history: included, missing };
 }
+
+export function asxMovement(rows, quotes) {
+  const held = rows.filter(r => r.units > 0 && r.type !== "Metal");
+  if (!held.length) return null;
+  const first = quotes[held[0].id];
+  let base = 0, gain = 0;
+  for (const row of held) {
+    const q = quotes[row.id];
+    if (!q?.close || q.price !== row.price || q.source !== row.source ||
+        q.session !== first.session || q.closeDate !== first.closeDate) return null;
+    base += row.units * q.close;
+    gain += row.units * (q.price - q.close);
+  }
+  return { gain, rate: gain / base, session: first.session, closeDate: first.closeDate };
+}
