@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { comparableHistory, dailyHoldings, dailyReturn, openingCagr } from "./app/dashboard.mjs";
+import { dailySummary, comparableHistory, dailyHoldings, dailyReturn, openingCagr } from "./app/dashboard.mjs";
 
 test("daily gain removes buys and requires consecutive Sydney snapshots", () => {
   const date = "2027-01-01";
@@ -69,4 +69,24 @@ test("daily holdings reconcile fractional buys, full sales, metals and DRP", () 
   assert.equal(dailyHoldings(history.slice(1),{assets,trades},today).size,0);
   delete history[0].prices.GOLD;
   assert.equal(dailyHoldings(history,{assets,trades},today).has("GOLD"),false);
+});
+
+test("daily totals and holdings use December snapshots without changing the reporting baseline", () => {
+  const data = {
+    assets: [{id:"IVV", units:2, cost:100, price:99, weights:[100]}],
+    trades: [],
+    history: ["2026-12-30","2026-12-31","2027-01-01"].map((date,i) =>
+      ({date, prices:{IVV:50+i}, value:100+2*i, cost:100})),
+  };
+  for (const date of ["2026-12-31","2027-01-01"]) {
+    const {daily, changes} = dailySummary(data,date);
+    assert.equal(daily.gain,2);
+    assert.equal(changes.get("IVV").rate,daily.rate);
+  }
+  assert.deepEqual(comparableHistory(data).history.map(p=>p.date),["2027-01-01"]);
+  assert.equal(dailySummary(data,"2027-01-03").daily,null);
+  delete data.history[0].prices;
+  assert.equal(dailySummary(data,"2026-12-31").changes.size,0);
+  data.history[0].cost = 80;
+  assert.equal(dailySummary(data,"2026-12-31").daily,null);
 });

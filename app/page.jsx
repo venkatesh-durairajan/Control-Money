@@ -99,7 +99,7 @@ const formatCash = (n) =>
 const pct = (n) => (Number.isFinite(n) ? (100 * n).toFixed(2) + "%" : "—");
 const tone = (n) => (n > 0 ? "up" : n < 0 ? "down" : "");
 import { day as today, record, persist, refreshPortfolio } from "./history.mjs";
-import { comparableHistory, dailyHoldings, dailyReturn, openingCagr } from "./dashboard.mjs";
+import { comparableHistory, dailySummary, openingCagr } from "./dashboard.mjs";
 import Performance from "./Performance";
 function Field({
   label,
@@ -536,8 +536,7 @@ function Portfolio({ user }) {
     const buys = data.trades.filter(t => t.id === a.id && t.action === "Buy");
     return buys.length && Math.abs(buys.reduce((n, t) => n + t.units, 0) - a.units) < 0.00011;
   }) : [];
-  const changes = useMemo(() => dailyHoldings(history, data, date), [history, data, date]);
-  const daily = dailyReturn(history, data.trades, date);
+  const { daily, changes } = useMemo(() => dailySummary(data, date), [data, date]);
   const active = rows.find(a => a.id === (hover ?? selected));
   const estimates = new Map(data.assets.map(a => [a.id, openingCagr(a, date)]));
   const complete = owned > 0 && rows.every(a => !a.units || a.value != null);

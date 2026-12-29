@@ -48,13 +48,23 @@ export function openingCagr(asset, today) {
   return Number.isFinite(rate) ? rate : null;
 }
 
-export function comparableHistory({ assets, trades, history = [] }) {
+// Daily comparisons can cross the reporting baseline, including 31 Dec to 1 Jan.
+export function dailySummary(data, today) {
+  const pair = dailyPoints(data.history ?? [], today).filter(Boolean);
+  const { history } = comparableHistory({ ...data, history: pair }, "");
+  return {
+    daily: dailyReturn(history, data.trades, today),
+    changes: dailyHoldings(history, data, today),
+  };
+}
+
+export function comparableHistory({ assets, trades, history = [] }, from = "2027-01-01") {
   const ordered = [...trades].sort((a, b) => a.date.localeCompare(b.date));
   const groups = new Map();
   const missing = [];
   const included = [];
   for (const point of history) {
-    if (point.date < "2027-01-01") continue;
+    if (point.date < from) continue;
     const count = ordered.filter(t => t.date <= point.date).length;
     if (!groups.has(count)) {
       const rows = positions({ assets, trades: ordered.slice(0, count) }).filter(r => r.units);
