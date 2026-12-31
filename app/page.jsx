@@ -2,17 +2,16 @@
 import Yearly from "./Yearly";
 import { attribution } from "./attribution.mjs";
 import Insights from "./Insights";
-import { ChartColumn } from "lucide-react";
 import { groups, groupOf, holdingGroups } from "./groups.mjs";
 import { Gate, Security } from "./Security";
 import Reports from "./Reports";
-import { FileText } from "lucide-react";
 import Planner from "./Planner";
-import { preset } from "./plan.mjs";
-import { Target } from "lucide-react";
 import Dividends from "./Dividends";
 import { useState, useEffect, useRef, useMemo } from "react";
 import {
+  ChartColumn,
+  FileText,
+  Target,
   ChartPie,
   Layers,
   ArrowLeftRight,
@@ -31,7 +30,7 @@ import {
 import { createClient } from "@supabase/supabase-js";
 import baseline from "./regions.json";
 import { upgradeExposure, regionalReview, automaticMix, weights, names, labels, breakdown, tracked } from "./exposure.mjs";
-import { validWeights, funds } from "./plan.mjs";
+import { preset, validWeights, funds } from "./plan.mjs";
 import { positions, summary, sum, workbook } from "./model.mjs";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 import Login from "./Login";

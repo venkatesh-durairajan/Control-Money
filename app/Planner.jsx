@@ -154,7 +154,7 @@ function Growth({ value, monthly, cash }) {
 export default function Planner({ automatic, rows, data, save, db, busy, cash }) {
   const [p, set] = useState(() => ({
     monthly: [0, 0],
-    targets: [0, 0, 0, 0, 0],
+    targets: names.map(() => 0),
     mix: {},
     ...data.plan,
     ...preset(location.hash),
@@ -190,20 +190,21 @@ export default function Planner({ automatic, rows, data, save, db, busy, cash })
     };
   }, [db]);
   const { monthly } = p;
+  const budgets = monthly.map(Number);
   const targets = withCommodities(p.targets);
   const mix = { ...p.mix, ...automatic };
   const today = day();
-  const historyByMonth = schedule(data.plan, monthly.map(Number), today);
+  const historyByMonth = schedule(data.plan, budgets, today);
   const valid =
     validWeights(targets) &&
     monthly.every(Number.isFinite) &&
     Object.values(mix).every(
       (w) =>
         w.every((n) => Number.isFinite(n) && n >= 0) &&
-        sum(w) <= 100.000001 &&
-        funds.every((id) => automatic[id] || validWeights(weights({ id }, mix))),
-    );
-  const total = sum(monthly.map(Number));
+        sum(w) <= 100.000001,
+    ) &&
+    funds.every((id) => automatic[id] || validWeights(weights({ id }, mix)));
+  const total = sum(budgets);
   const priced = rows.every((r) => r.value != null);
   const prices = funds.map(
     (id) =>
@@ -217,7 +218,7 @@ export default function Planner({ automatic, rows, data, save, db, busy, cash })
     rows,
     targets.map(Number),
     mix,
-    monthly.map(Number),
+    budgets,
   );
   const assets = [
     ...rows.filter((a) => a.type !== "Metal"),

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { attribution } from "./app/attribution.mjs";
+import { attribution, priceReturns } from "./app/attribution.mjs";
 
 const assets = ["IVV","NDQ"].map(id => ({id, units:10, price:11, cost:80, weights:[100]}));
 const history = [{date:"2026-12-31",prices:{IVV:1,NDQ:1}},
@@ -33,7 +33,6 @@ test("withhold unsupported returns and keep live values before tracking", () => 
   assert.equal(attribution({assets:[{...assets[0],price:null}],history,trades:[]},today).groups[0].result,null);
 });
 
-import { priceReturns } from "./app/attribution.mjs";
 test("price growth uses unit prices from 2027, independently of purchases", () => {
   const points = [...history, {date:"2027-07-01",prices:{IVV:15}},
     {date:"2027-09-30",prices:{IVV:20}}, {date:"2027-12-01",prices:{IVV:24}}];

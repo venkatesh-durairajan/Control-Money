@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { rangeFor, prior, monthly, within } from "./app/period.mjs";
+import { rangeFor, prior, monthly, within, reportPeriod } from "./app/period.mjs";
 import { estimate } from "./app/estimates.mjs";
 const today = "2028-06-30";
 test("January through December with future months muted", () => {
@@ -39,7 +39,6 @@ test("no dividend history before 2027 or future years", () => {
   assert.equal(within("2027-01-01", r), true);
 });
 
-import { reportPeriod } from "./app/period.mjs";
 test("annual reports start in January 2027 and cap data at today", () => {
   assert.equal(reportPeriod("2026-12-31").to, null);
   const r = reportPeriod("2027-06-30");

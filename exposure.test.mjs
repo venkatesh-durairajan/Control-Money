@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { positions, summary } from "./app/model.mjs";
-import { tracked } from "./app/exposure.mjs";
+import { tracked, upgradeExposure, regionalReview, breakdown } from "./app/exposure.mjs";
 import { allocation } from "./app/plan.mjs";
 
 const assets = [
@@ -47,7 +47,6 @@ test("BEMG regional split contributes only the value of owned units", () => {
   }
 });
 
-import { upgradeExposure, regionalReview, breakdown } from "./app/exposure.mjs";
 test("dated review updates five ETF splits once and preserves unrelated portfolio data", () => {
   const assets = "ASIA SEMI DTCR WIRE URNM NDQ EXUS".split(" ").map(id => ({id, units: 2, autoRegions: true}));
   const plan = {monthly: [1500,500], mix: {NDQ:[97.27,2.12,0,0.61,0]}};

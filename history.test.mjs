@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { record, day, windowed, complete, persist } from "./app/history.mjs";
+import { record, day, windowed, complete, persist, refreshPortfolio } from "./app/history.mjs";
 const d = {
   assets: [{ id: "ABC", units: 3, price: 10, cost: 0, weights: [] }],
   trades: [],
@@ -70,7 +70,6 @@ test("a stale revision cannot overwrite a later save", async () => {
   );
 });
 
-import { refreshPortfolio } from "./app/history.mjs";
 function concurrent(latest, always = false) {
   const writes = [];
   const db = {
