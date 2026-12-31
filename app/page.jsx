@@ -84,14 +84,9 @@ const icons = [
   ChartColumn,
 ];
 const colors = [
-  "#126957",
-  "#68bb99",
-  "#f1af51",
-  "#7994de",
-  "#bb83b6",
-  "#accb56",
-  "#ce9353",
-  "#95a9bc",
+  "#116859", "#69c6a6", "#f5b75c", "#89a7ef", "#cf91bd", "#b9d565",
+  "#e6855b", "#829aad", "#744da4", "#379cc0", "#c24a66", "#566b35",
+  "#ecce87",
 ];
 const formatCash = (n) =>
   n == null
@@ -264,6 +259,7 @@ function DailyChange({ result, cash }) {
 function Portfolio({ user }) {
   const [quotes, setQuotes] = useState({});
   const [privacy, hide] = useState(false);
+  const [byGroup, setByGroup] = useState(false);
   const [selected, select] = useState(null);
   const [hover, preview] = useState(null);
   const cash = privacy ? () => "••••" : formatCash;
@@ -584,28 +580,52 @@ function Portfolio({ user }) {
   }) : [];
   const movement = asxMovement(rows, quotes);
   const { daily, changes } = useMemo(() => dailySummary(data, date), [data, date]);
-  const active = rows.find(a => a.id === (hover ?? selected));
+  const entries = byGroup
+    ? holdingGroups(rows).map(({ name, members, value, partial }) => ({
+        id: name, value, partial,
+        gain: members.some(a => a.units && a.gain == null)
+          ? null : sum(members.map(a => a.gain ?? 0)),
+      }))
+    : sorted;
+  const active = entries.find(a => a.id === (hover ?? selected));
+  const share = a => a.units === 0 ? "0.00%" : pct(a.value == null ? null : a.value / value);
+  const shade = i => byGroup ? (entries[i].id === "Core" ? colors[0] : colors[2])
+    : colors[i] ?? "hsl(" + (i * 137.508 % 360) + " 55% 58%)";
+  function interaction(id) {
+    return {
+      onMouseEnter: () => preview(id),
+      onMouseLeave: () => preview(null),
+      onClick: () => { preview(null); select(selected === id ? null : id); },
+    };
+  }
   const estimates = new Map(data.assets.map(a => [a.id, openingCagr(a, date)]));
   const complete = owned > 0 && rows.every(a => !a.units || a.value != null);
-  const allocation = rows
-    .filter((a) => a.value)
-    .sort((a, b) => b.value - a.value);
   let end = 0;
-  const slices = allocation.map((a, i) => {
+  const slices = entries.map((a, i) => {
+    if (!a.value) return null;
     const start = end;
-    end += (100 * a.value) / value;
-    const angle = (start + end) * 1.8;
-    return {
-      id: a.id,
-      start, size: end - start,
-      stop: colors[i % colors.length] + " " + start + "% " + end + "%",
-      angle,
-      flip: angle > 90 && angle < 270,
-      // Allow room for the ticker and padding along the arc at the label baseline.
-      fits: (end - start) * 4.75 >= a.id.length * 8.5 + 5,
-    };
+    const size = 100 * a.value / value;
+    end += size;
+    const angle = (start + size / 2) * 3.6;
+    const gap = size >= 100 ? 0 : Math.min(0.32, size * 0.18);
+    return (
+      <g key={a.id} opacity={active?.value && active.id !== a.id ? 0.48 : 1}>
+        <circle cx="150" cy="150" r="112" pathLength="100"
+          transform="rotate(-90 150 150)" fill="none" stroke={shade(i)}
+          strokeWidth={active?.id === a.id ? 74 : 66}
+          strokeDasharray={size - gap + " 100"} strokeDashoffset={-start - gap / 2}
+          style={{cursor:"pointer"}} {...interaction(a.id)} />
+        {size >= Math.max(9, a.id.length * 1.6) && (
+          <text transform={`translate(150 150) rotate(${angle}) translate(0 -112) rotate(${angle > 90 && angle < 270 ? 180 : 0})`}
+            pointerEvents="none" textAnchor="middle"
+            fill={shade(i) === colors[0] ? "white" : "#092e29"}>
+            <tspan x="0" y="-2">{a.id}</tspan>
+            <tspan x="0" y="13" fontSize="11">{share(a)}</tspan>
+          </text>
+        )}
+      </g>
+    );
   });
-  const gradient = slices.map((slice) => slice.stop).join(",");
   if (!ready)
     return (
       <main className="welcome">
@@ -786,78 +806,46 @@ function Portfolio({ user }) {
         {(page === 0 || page === 3) && rows.length > 0 && (
           <div className="charts">
             <section>
-              <h2>Holdings mix</h2>
-              <div className="mix" onMouseLeave={() => preview(null)}>
-
-                <div
-                  className="ring"
-                  style={{
-                    background: gradient
-                      ? "conic-gradient(" + gradient + ")"
-                      : "#dfe9e6",
-                  }}
-                >
-                  <svg viewBox="0 0 212 212" aria-hidden="true">
-                    {slices.map(({ id, start, size }) => (
-                      <circle key={id} cx="106" cy="106" r="84.8" pathLength="100"
-                        transform="rotate(-90 106 106)" fill="none"
-                        stroke={active?.id === id ? "#ffffff45" : "transparent"}
-                        strokeWidth="42.4" strokeDasharray={size + " " + (100 - size)}
-                        strokeDashoffset={-start} pointerEvents="visiblePainted"
-                        style={{cursor:"pointer"}}
-                        onMouseEnter={() => preview(id)}
-                        onMouseLeave={() => preview(null)}
-                        onClick={() => { preview(null); select(selected === id ? null : id); }}
-                      />
-                    ))}
-                    {slices.map(({ id, angle, flip, fits }, i) =>
-                      fits ? (
-                        <text
-                          key={id}
-                          transform={`translate(106 106) rotate(${angle}) translate(0 -84) rotate(${flip ? 180 : 0})`}
-                          pointerEvents="none"
-                          textAnchor="middle"
-                          dominantBaseline="central"
-                          fill={i % colors.length === 0 ? "white" : "#081d1a"}
-                        >
-                          {id}
-                        </text>
-                      ) : null,
-                    )}
+              <div className="mixTitle">
+                <h2>Holdings mix</h2>
+                <div role="group" aria-label="Holdings mix view">
+                  {["All holdings", "Core vs Satellite"].map((label, i) => (
+                    <button key={label} aria-pressed={byGroup === !!i}
+                      onClick={() => { setByGroup(!!i); select(null); preview(null); }}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="mix">
+                <div className="ring">
+                  <svg viewBox="0 0 300 300" aria-hidden="true">
+                    {!value && <circle cx="150" cy="150" r="112" stroke="#e1ece9" strokeWidth="66" fill="none" />}
+                    {slices}
                   </svg>
                   <strong>
-                    {active ? <span className="symbol">{active.id}<small>{pct(active.value == null ? null : active.value / value)}</small></span> :
-                      <>{rows.length}<small>Tracked</small></>}
+                    <small>{active ? active.id : "Portfolio value"}</small>
+                    <b>{active ? share(active) : cash(value)}</b>
+                    <small>{active ? cash(active.value) : owned + " owned"}</small>
                   </strong>
                 </div>
                 <div>
-                  {sorted.map((a, i) => (
+                  {entries.map((a, i) => (
                     <button className="key" key={a.id}
-                      aria-pressed={selected === a.id}
-                      onMouseEnter={() => preview(a.id)}
-                      onMouseLeave={() => preview(null)}
-                      onClick={() => { preview(null); select(selected === a.id ? null : a.id); }}>
-                      <i
-                        style={{
-                          background: a.value ? colors[i % 8] : "#cbd6d4",
-                        }}
-                      />
+                      aria-pressed={selected === a.id} data-highlight={active?.id === a.id}
+                      {...interaction(a.id)}>
+                      <i style={{ background: a.value ? shade(i) : "#cbd6d4" }} />
                       {a.id}
-                      <span>
-                        {a.units === 0
-                          ? "0.00%"
-                          : a.value == null
-                            ? "—"
-                            : pct(a.value / value)}
-                      </span>
+                      <span>{share(a)}</span>
                     </button>
                   ))}
                 </div>
               </div>
               <div className="holdingDetail" aria-live="polite">
                 {active ? <><b>{active.id}</b> · Value {cash(active.value)} · Gain {cash(active.gain)}
+                  {active.partial && " · Partial valuation"}
                   {active.units > 0 && estimates.get(active.id) != null && " · Est. opening CAGR " + pct(estimates.get(active.id))}
-                </> : "Hover or tap a slice or ticker to see its value and gain."}
+                </> : "Hover or tap a slice or legend entry to see its value and gain."}
               </div>
               <small>
                 {owned} owned · {watch.length} with zero units

@@ -161,12 +161,12 @@ form {
 }
 .ring {
   position: relative;
-  width: 43%;
-  max-width: 212px;
+  width: 54%;
+  max-width: 294px; container-type: inline-size;
 }
 .ring strong {
   position: absolute;
-  inset: 20%;
+  inset: 26%;
   background: white;
   font-size: 28px;
 }
@@ -640,8 +640,7 @@ select.holdingChoice {
   margin: 1px 0;
   font-weight: 400;
 }
-.mix button.key[aria-pressed=true] { background: #dbefe6; }
-.ring .symbol { font-size: 16px; max-width: 9ch; overflow-wrap: anywhere; }
+.mix button.key[data-highlight=true] { background: #dbefe6; }
 .holdingDetail {
   margin: 12px 0;
   padding: 10px;
@@ -764,3 +763,18 @@ header .accountLink {
 .securityDialog::backdrop { background: #102f2e88; }
 .securityDialog button { border: 1px solid #dce5df; margin-top: 12px; }
 .securityDialog img { display: block; margin: 16px auto; }
+
+.mixTitle, .mixTitle div {
+  display: flex;
+  align-items: center;
+}
+.mixTitle { justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+.mixTitle h2 { margin: 0; }
+.mixTitle div { padding: 3px; background: #edf4f1; border-radius: 10px; }
+.mixTitle button { padding: 8px 10px; font-size: 12px; border: none; background: transparent; color: #365750; }
+.mixTitle button[aria-pressed=true] { background: #135f52; color: white; border-radius: 7px; }
+.ring strong { display: flex; flex-direction: column; justify-content: center; gap: 5px; font-size: 6.4cqi; letter-spacing: -.04em; }
+.ring strong small { margin: 0; font-size: clamp(11px,4.6cqi,14px); overflow-wrap: anywhere; }
+.ring strong b { overflow-wrap: anywhere; }
+.ring g { transition: opacity .15s; }
+.mix button.key { padding: 5px; font-variant-numeric: tabular-nums; }
