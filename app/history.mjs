@@ -64,13 +64,9 @@ export async function persist(db, owner, previous, next) {
     );
   return payload;
 }
-export function needsName(asset) {
-  const name = String(asset.name ?? "").trim().toUpperCase();
-  return !name || name === asset.id || name === asset.id + ".AX";
-}
-
 export function withName(asset, quote) {
-  return quote?.name && needsName(asset) ? { ...asset, name: quote.name } : asset;
+  const name = quote?.name?.trim();
+  return name && asset.type !== "Metal" ? { ...asset, name } : asset;
 }
 
 export function quoted(d, q) {

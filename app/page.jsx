@@ -98,7 +98,7 @@ const formatCash = (n) =>
     : n.toLocaleString("en-AU", { style: "currency", currency: "AUD" });
 const pct = (n) => (Number.isFinite(n) ? (100 * n).toFixed(2) + "%" : "—");
 const tone = (n) => (n > 0 ? "up" : n < 0 ? "down" : "");
-import { day as today, record, persist, refreshPortfolio, needsName, withName } from "./history.mjs";
+import { day as today, record, persist, refreshPortfolio, withName } from "./history.mjs";
 import { asxMovement, comparableHistory, dailySummary, openingCagr } from "./dashboard.mjs";
 import Performance from "./Performance";
 function Field({
@@ -452,7 +452,7 @@ function Portfolio({ user }) {
     const field = form.elements.namedItem("name");
     const id = input.value.trim().toUpperCase().replace(/\.AX$/, "");
     if (!db || edit.id || !/^[A-Z0-9-]{1,14}$/.test(id) ||
-        ["GOLD", "SILVER"].includes(id) || !needsName({ id, name: field.value })) return;
+        ["GOLD", "SILVER"].includes(id)) return;
     const original = field.value;
     const quote = await holdingQuote(form, id).catch(() => null);
     if (quote?.name && form.isConnected && field.value === original &&
@@ -516,7 +516,7 @@ function Portfolio({ user }) {
           );
         d.plan = { ...d.plan, mix: { ...d.plan?.mix, [a.id]: split } };
       }
-      if (!old && db && (!a.price || (a.type !== "Metal" && needsName(a)))) {
+      if (!old && db && (!a.price || a.type !== "Metal")) {
         wait(true);
         try {
           const quote = await holdingQuote(e.target, a.id);
@@ -1228,7 +1228,7 @@ function Portfolio({ user }) {
                     name="name"
                     value={edit.name}
                     optional
-                    placeholder="Auto-fill from ticker or enter a name"
+                    placeholder="Yahoo name replaces this on refresh"
                     onChange={e => { delete e.target.dataset.suggested; }}
                   />
                   <label>
