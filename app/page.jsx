@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@supabase/supabase-js";
 import baseline from "./regions.json";
-import { automaticMix, weights, names, labels, breakdown, tracked } from "./exposure.mjs";
+import { regionalReview, automaticMix, weights, names, labels, breakdown, tracked } from "./exposure.mjs";
 import { validWeights, funds } from "./plan.mjs";
 import { positions, summary, sum, workbook } from "./model.mjs";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -550,6 +550,7 @@ function Portfolio({ user }) {
     await save(d, note);
   }
   const automatic = automaticMix(data.assets, data.plan?.mix, regions);
+  const review = page === 3 ? regionalReview(data) : null;
   const effective = { ...data.plan?.mix, ...automatic };
   const rows = positions(data),
     { value, cost, gain, mix } = summary(rows, effective);
@@ -911,6 +912,22 @@ function Portfolio({ user }) {
                     ? "Regional weights (%)"
                     : "All holdings"}
             </h2>
+            {review && Object.keys(review.changes).length > 0 && (
+              <details className="holdingDetail">
+                <summary>Review ETF weights · 30 Dec 2026</summary>
+                <p>These estimates replace the regional weights for the ETFs below and set them to Manual.</p>
+                {Object.keys(review.changes).map(id => (
+                  <p key={id}><b>{id}</b> · {breakdown({ id }, review.changes)
+                    .map((weight, i) => weight > 0.000001 ? labels[i] + " " + weight.toFixed(2) + "%" : null)
+                    .filter(Boolean).join(" · ")}</p>
+                ))}
+                {review.changes.URNM && <p>URNM leaves physical uranium, Kazakhstan and cash unclassified. Planner may hide timing estimates while exposure is unclassified.</p>}
+                <button className="primary" disabled={busy}
+                  onClick={() => save(review.updated, "Manual ETF weights saved.", false)}>
+                  Apply reviewed weights
+                </button>
+              </details>
+            )}
             {page === 3 && <p>Auto uses issuer country data checked monthly. Cash and unknown countries remain unclassified. Select Manual to use saved weights or edit them with the pencil.</p>}
             {page === 2 ? (
               <table>

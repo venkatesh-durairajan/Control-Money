@@ -46,3 +46,22 @@ test("BEMG regional split contributes only the value of owned units", () => {
     assert.equal(mix[3].value, units * 40);
   }
 });
+
+import { regionalReview, breakdown } from "./app/exposure.mjs";
+test("dated review updates five ETF splits once and preserves unrelated portfolio data", () => {
+  const assets = "ASIA SEMI DTCR WIRE URNM NDQ EXUS".split(" ").map(id => ({id, units: 2, autoRegions: true}));
+  const plan = {monthly: [1500,500], mix: {NDQ:[97.27,2.12,0,0.61,0]}};
+  const original = {assets, plan, trades: [], history: []};
+  const {changes, updated} = regionalReview(original);
+  assert.deepEqual(Object.keys(changes), ["ASIA","SEMI","DTCR","WIRE","URNM"]);
+  for (const a of updated.assets.slice(0,5)) {
+    assert.equal(a.autoRegions, false);
+    assert.equal(breakdown(a, updated.plan.mix)[5].toFixed(2), a.id === "URNM" ? "28.44" : "0.00");
+  }
+  assert.deepEqual(updated.assets.slice(5), assets.slice(5));
+  assert.deepEqual(updated.plan.mix.NDQ,plan.mix.NDQ);
+  assert.deepEqual(updated.plan.monthly,[1500,500]);
+  assert.deepEqual(regionalReview(updated).changes,{});
+  assert.deepEqual(regionalReview({...original,assets:[]}).changes,{});
+  assert.equal(original.assets[0].autoRegions,true);
+});

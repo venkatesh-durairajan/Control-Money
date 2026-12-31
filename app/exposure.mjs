@@ -38,3 +38,29 @@ export function automaticMix(assets, saved, regions) {
       (a.autoRegions ?? !saved?.[a.id]?.some(n => n > 0)))
     .map(a => [a.id, regions[a.id].weights]));
 }
+
+// Manual planning estimates from 30 Dec 2026. The residual is unclassified.
+const reviewed = {
+  ASIA: [0, 1.96, 0, 98.04, 0],
+  SEMI: [61.29, 11.58, 0, 27.13, 0],
+  DTCR: [51.47, 12.24, 8.16, 28.13, 0],
+  WIRE: [9.91, 61.12, 12.74, 16.23, 0],
+  URNM: [14.77, 42.55, 11.90, 2.34, 0],
+};
+
+export function regionalReview(data) {
+  const changes = {};
+  const assets = data.assets.map(asset => {
+    const { id } = asset;
+    const split = reviewed[id];
+    if (!split || asset.type === "Metal") return asset;
+    if (asset.autoRegions !== true &&
+        split.every((n, i) => data.plan?.mix?.[id]?.[i] === n)) return asset;
+    changes[id] = [...split];
+    return { ...asset, autoRegions: false };
+  });
+  return {
+    changes,
+    updated: { ...data, assets, plan: { ...data.plan, mix: { ...data.plan?.mix, ...changes } } },
+  };
+}
