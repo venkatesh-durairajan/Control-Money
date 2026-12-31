@@ -166,3 +166,19 @@ test("repeated conflicts stop after one retry and load the current portfolio", a
   assert.equal(result.conflict, true);
   assert.deepEqual(result.view, latest);
 });
+
+test("refresh fills ticker placeholders while preserving personalised names and manual prices on auto refresh", async () => {
+  const q = { ABC: {name:"Example ETF", price:15, source:"Yahoo"} };
+  for (const name of ["", "abc", "ABC.AX", "My fund"]) {
+    const base = {...original, assets:[{...original.assets[0],name}]};
+    const db = {from:()=>db, update:()=>db, eq:()=>db, select:()=>({data:[{}]})};
+    for (const auto of [true,false]) {
+      const {view,stored} = await refreshPortfolio(db,"me",base,base,q,auto);
+      const expected = name === "My fund" ? name : "Example ETF";
+      assert.equal(view.assets[0].name,expected);
+      assert.equal(stored.assets[0].name,expected);
+      assert.equal(stored.assets[0].price,auto ? 10 : 15);
+      assert.equal(base.assets[0].name,name);
+    }
+  }
+});

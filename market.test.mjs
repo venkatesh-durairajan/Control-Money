@@ -25,3 +25,10 @@ test("refresh bypasses app cache and uses the actual prior ASX close across holi
   assert.equal(asxMovement(rows,{}),null);
   assert.equal(asxMovement([...rows,{id:"CBA",units:1,...IVV}],{IVV,CBA:{...IVV,session:"2026-12-24"}}),null);
 });
+
+test("Yahoo name prefers the full name and falls back to the short name", () => {
+  const quote = extra => yahooQuote({chart:{result:[{...chart,meta:{...chart.meta,...extra}}]}}, "IVV");
+  assert.equal(quote({longName:" Full ETF ",shortName:"Short"}).name,"Full ETF");
+  assert.equal(quote({longName:"IVV.AX",shortName:"Short"}).name,"Short");
+  assert.equal(quote({}).name,undefined);
+});

@@ -37,6 +37,10 @@ export function yahooQuote(json, id) {
     timeZone: "Australia/Sydney", dateStyle: "short", timeStyle: "short",
   }) + " Sydney";
   const result = { price: meta.regularMarketPrice, source, session };
+  const name = [meta.longName, meta.shortName].find(n =>
+    typeof n === "string" && n.trim() && ![id, meta.symbol].includes(n.trim().toUpperCase())
+  );
+  if (name) result.name = name.trim();
   // chartPreviousClose precedes the entire five-day range. Skip duplicate
   // intraday bars and use the previous session's unadjusted daily close.
   const closes = chart.indicators?.quote?.[0]?.close ?? [];

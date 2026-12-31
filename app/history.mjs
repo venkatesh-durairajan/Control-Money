@@ -64,8 +64,21 @@ export async function persist(db, owner, previous, next) {
     );
   return payload;
 }
+export function needsName(asset) {
+  const name = String(asset.name ?? "").trim().toUpperCase();
+  return !name || name === asset.id || name === asset.id + ".AX";
+}
+
+export function withName(asset, quote) {
+  return quote?.name && needsName(asset) ? { ...asset, name: quote.name } : asset;
+}
+
 export function quoted(d, q) {
-  return { ...d, assets: d.assets.map((a) => ({ ...a, ...q[a.id] })) };
+  return { ...d, assets: d.assets.map(a => {
+    const quote = q[a.id];
+    if (!quote) return a;
+    return { ...withName(a, quote), price: quote.price, source: quote.source };
+  }) };
 }
 export function complete(d, q) {
   return positions(d).every((a) => !a.units || q[a.id]?.price > 0);
@@ -99,12 +112,16 @@ export async function refreshPortfolio(
       ) {
         missed.push(asset.id);
       } else {
-        usable[asset.id] = { price: quote.price, source: quote.source };
+        usable[asset.id] = quote;
       }
     }
     const updated = quoted(source, usable);
     const next = complete(source, usable) ? record(updated) : updated;
-    const write = auto ? { ...current, history: next.history } : next;
+    const write = auto ? {
+      ...current,
+      assets: current.assets.map(a => withName(a, usable[a.id])),
+      history: next.history,
+    } : next;
     if ((auto || attempt) && JSON.stringify(write) === JSON.stringify(current))
       return { stored: current, view: next, missed };
     try {

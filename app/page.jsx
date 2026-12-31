@@ -98,7 +98,7 @@ const formatCash = (n) =>
     : n.toLocaleString("en-AU", { style: "currency", currency: "AUD" });
 const pct = (n) => (Number.isFinite(n) ? (100 * n).toFixed(2) + "%" : "—");
 const tone = (n) => (n > 0 ? "up" : n < 0 ? "down" : "");
-import { day as today, record, persist, refreshPortfolio } from "./history.mjs";
+import { day as today, record, persist, refreshPortfolio, needsName, withName } from "./history.mjs";
 import { asxMovement, comparableHistory, dailySummary, openingCagr } from "./dashboard.mjs";
 import Performance from "./Performance";
 function Field({
@@ -427,6 +427,41 @@ function Portfolio({ user }) {
       wait(false);
     }
   }
+  // Share the ticker lookup with Save, including while it is in flight.
+  const lookup = useRef(null);
+  function holdingQuote(form, id) {
+    if (lookup.current?.form === form && lookup.current.id === id &&
+        Date.now() - lookup.current.time < 60000) return lookup.current.request;
+    const request = (async () => {
+      const { data: { session } } = await db.auth.getSession();
+      if (session?.user.id !== user) throw Error();
+      const res = await fetch("/api/quotes?ids=" + id, {
+        headers: { Authorization: "Bearer " + session.access_token },
+        cache: "no-store",
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!res.ok) throw Error();
+      return (await res.json())[id];
+    })();
+    lookup.current = { form, id, request, time: Date.now() };
+    return request;
+  }
+
+  async function suggestName(input) {
+    const form = input.form;
+    const field = form.elements.namedItem("name");
+    const id = input.value.trim().toUpperCase().replace(/\.AX$/, "");
+    if (!db || edit.id || !/^[A-Z0-9-]{1,14}$/.test(id) ||
+        ["GOLD", "SILVER"].includes(id) || !needsName({ id, name: field.value })) return;
+    const original = field.value;
+    const quote = await holdingQuote(form, id).catch(() => null);
+    if (quote?.name && form.isConnected && field.value === original &&
+        input.value.trim().toUpperCase().replace(/\.AX$/, "") === id) {
+      field.value = quote.name;
+      field.dataset.suggested = quote.name;
+    }
+  }
+
   async function submit(e) {
     e.preventDefault();
     const x = Object.fromEntries(new FormData(e.target));
@@ -481,28 +516,23 @@ function Portfolio({ user }) {
           );
         d.plan = { ...d.plan, mix: { ...d.plan?.mix, [a.id]: split } };
       }
-      if (!old && db && !a.price) {
+      if (!old && db && (!a.price || (a.type !== "Metal" && needsName(a)))) {
         wait(true);
         try {
-          const {
-            data: { session },
-          } = await db.auth.getSession();
-          if (session?.user.id !== user) throw Error();
-          const res = await fetch("/api/quotes?ids=" + a.id, {
-            headers: { Authorization: "Bearer " + session.access_token },
-            cache: "no-store",
-            signal: AbortSignal.timeout(10000),
-          });
-          if (!res.ok) throw Error();
-          const quote = (await res.json())[a.id];
+          const quote = await holdingQuote(e.target, a.id);
           if (!quote?.price) throw Error();
-          Object.assign(a, quote);
+          a.name = withName(a, quote).name;
+          if (!a.price) {
+            a.price = quote.price;
+            a.source = quote.source;
+          }
         } catch {
           note = "Quote unavailable for " + a.id + ". Use Refresh to retry.";
         } finally {
           wait(false);
         }
       }
+      if (!a.name.trim()) a.name = a.id;
       if (!a.price) a.source = "Quote unavailable";
       if (old) {
         if (old.price === a.price) a.source = old.source;
@@ -1185,12 +1215,21 @@ function Portfolio({ user }) {
                     name="id"
                     value={edit.id}
                     readOnly={!!edit.id}
+                    onBlur={e => suggestName(e.target)}
+                    onChange={e => {
+                      const field = e.target.form.elements.namedItem("name");
+                      if (field.value === field.dataset.suggested) field.value = "";
+                      delete field.dataset.suggested;
+                    }}
                   />
                   <Field
                     label="Name"
                     type="text"
                     name="name"
                     value={edit.name}
+                    optional
+                    placeholder="Auto-fill from ticker or enter a name"
+                    onChange={e => { delete e.target.dataset.suggested; }}
                   />
                   <label>
                     Asset type
