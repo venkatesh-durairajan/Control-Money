@@ -581,10 +581,8 @@ function Portfolio({ user }) {
   const movement = asxMovement(rows, quotes);
   const { daily, changes } = useMemo(() => dailySummary(data, date), [data, date]);
   const entries = byGroup
-    ? holdingGroups(rows).map(({ name, members, value, partial }) => ({
+    ? holdingGroups(rows).map(({ name, value, partial }) => ({
         id: name, value, partial,
-        gain: members.some(a => a.units && a.gain == null)
-          ? null : sum(members.map(a => a.gain ?? 0)),
       }))
     : sorted;
   const active = entries.find(a => a.id === (hover ?? selected));
@@ -824,9 +822,11 @@ function Portfolio({ user }) {
                     {slices}
                   </svg>
                   <strong>
-                    <small>{active ? active.id : "Portfolio value"}</small>
-                    <b>{active ? share(active) : cash(value)}</b>
-                    <small>{active ? cash(active.value) : owned + " owned"}</small>
+                    {active ? (
+                      <><small>{active.id}</small><b>{share(active)}</b></>
+                    ) : (
+                      <><b>{rows.length}</b><small>Tracked</small></>
+                    )}
                   </strong>
                 </div>
                 <div>
@@ -842,10 +842,10 @@ function Portfolio({ user }) {
                 </div>
               </div>
               <div className="holdingDetail" aria-live="polite">
-                {active ? <><b>{active.id}</b> · Value {cash(active.value)} · Gain {cash(active.gain)}
+                {active ? <><b>{active.id}</b> · {share(active)} of portfolio
                   {active.partial && " · Partial valuation"}
                   {active.units > 0 && estimates.get(active.id) != null && " · Est. opening CAGR " + pct(estimates.get(active.id))}
-                </> : "Hover or tap a slice or legend entry to see its value and gain."}
+                </> : "Hover or tap a slice or legend entry to see its portfolio weight."}
               </div>
               <small>
                 {owned} owned · {watch.length} with zero units
