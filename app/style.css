@@ -769,3 +769,54 @@ header .accountLink {
 .ring strong small { margin: 0; font-size: clamp(11px,4.6cqi,14px); overflow-wrap: anywhere; }
 .ring strong b { overflow-wrap: anywhere; }
 .ring g { transition: opacity .15s; }
+
+button.helpIcon, .marketName button {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  vertical-align: middle;
+  align-items: center;
+}
+button.helpIcon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  color: #54746d;
+}
+button.helpIcon:hover, button.helpIcon:focus-visible { background: #deeee8; color: #104b40; }
+.helpIcon svg { width: 15px; height: 15px; }
+.helpTip {
+  position: fixed;
+  z-index: 1000;
+  width: min(288px, calc(100vw - 24px));
+  padding: 12px 14px;
+  border-radius: 10px;
+  color: white;
+  background: #123c36;
+  box-shadow: 0 5px 20px #102f2e26;
+  font: 13px/1.45 Arial, sans-serif;
+  pointer-events: none;
+}
+.helpTip strong { display: block; color: #b7efda; margin-bottom: 4px; }
+.marketName { display: flex; align-items: center; }
+.marketName button:first-child { gap: 4px; text-align: left; min-height: 28px; }
+.marketName button:first-child:hover { color: #08725e; }
+.marketName svg { flex-shrink: 0; }
+.marketName [aria-expanded=true] svg { transform: rotate(90deg); }
+.marketBlock .market { margin: 8px 0; font-variant-numeric: tabular-nums; }
+.marketBlock .meter { margin-top: 2px; }
+.allocationStatus { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; font: 12px Arial; color: #52625e; }
+.allocationStatus::before { content: ""; background: #96a6a3; width: 7px; height: 7px; border-radius: 50%; }
+.allocationStatus[data-status="On target"]::before { background: #118263; }
+.allocationStatus[data-status="Underweight"]::before { background: #de8519; }
+.allocationStatus[data-status="Overweight"]::before { background: #3975ca; }
+.marketParts { padding: 10px; background: #f0f6f4; border-radius: 8px; font-size: 12px; }
+.marketParts > div { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 4px; padding: 4px 0; text-align: right; font-variant-numeric: tabular-nums; }
+.marketParts > div > :first-child { text-align: left; overflow-wrap: anywhere; }
+.marketParts > div:first-child { color: #52625e; }
+@media (max-width: 540px) {
+  .market { grid-template-columns: minmax(0,1fr) 54px 63px; font-size: 12px; }
+  .marketName button:first-child { font-size: 12px; min-width: 0; }
+}

@@ -1,3 +1,4 @@
+import { Help } from "./Help";
 import Yearly from "./Yearly";
 import { useState, useEffect, useMemo } from "react";
 import { analyse, comparison, holdingRankings } from "./insights.mjs";
@@ -126,7 +127,7 @@ export default function Insights({ rows, data, cash, returns }) {
           <thead><tr>
             <th>Investment</th>
             {pricePeriods.map(period => <th key={period}>{period}</th>)}
-            <th>Price CAGR</th><th>XIRR</th>
+            <th>Price CAGR<Help topic="Price CAGR" /></th><th>XIRR<Help topic="XIRR" /></th>
           </tr></thead>
           <tbody>
             {rows.map(row => {
@@ -156,12 +157,12 @@ export default function Insights({ rows, data, cash, returns }) {
         <table>
           <thead><tr>
             <th>Group</th><th>Market value</th><th>Net invested</th>
-            <th>Investment gain</th><th>Period return</th><th>XIRR</th>
+            <th>Investment gain</th><th>Period return</th><th>XIRR<Help topic="XIRR" /></th>
           </tr></thead>
           <tbody>
             {returns.groups.map(({ name, value, result }) => (
               <tr key={name}>
-                <th scope="row">{name}</th>
+                <th scope="row">{name}<Help topic={name} /></th>
                 <td>{value == null ? "—" : cash(value)}</td>
                 <td>{result ? cash(result.net) : "—"}</td>
                 <td>{result ? cash(result.gain) : "—"}</td>

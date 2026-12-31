@@ -1,4 +1,5 @@
 "use client";
+import { Help, MarketRow } from "./Help";
 import Yearly from "./Yearly";
 import { attribution } from "./attribution.mjs";
 import Insights from "./Insights";
@@ -760,7 +761,7 @@ function Portfolio({ user }) {
               ["Return on cost", cost ? pct(gain / cost) : "—"],
             ].map(([k, v], i) => (
               <section key={k}>
-                {k}
+                {k}{i > 1 && <Help topic={k} />}
                 <b className={i > 1 ? tone(gain) : ""}>{v}</b>
               </section>
             ))}
@@ -770,7 +771,7 @@ function Portfolio({ user }) {
           <>
           <section className="progressRow">
             <div>
-              <strong>Daily gain / loss</strong>
+              <strong>Daily gain / loss<Help topic="Daily gain / loss" /></strong>
               <b className={tone(daily?.gain)}>
                 {daily ? cash(daily.gain) + " · " + pct(daily.rate) : "—"}
               </b>
@@ -805,7 +806,7 @@ function Portfolio({ user }) {
           <div className="charts">
             <section>
               <div className="mixTitle">
-                <h2>Holdings mix</h2>
+                <h2>Holdings mix<Help topic="Core vs Satellite" /></h2>
                 <div role="group" aria-label="Holdings mix view">
                   {["All holdings", "Core vs Satellite"].map((label, i) => (
                     <button key={label} aria-pressed={byGroup === !!i}
@@ -853,29 +854,16 @@ function Portfolio({ user }) {
               </small>
             </section>
             <section>
-              <h2>Market exposure</h2>
+              <h2>Market exposure<Help topic="Market exposure" /></h2>
               <div className="market heading">
                 <span>Market</span>
                 <span>Actual</span>
-                <span>Target</span>
+                <span>Target<Help topic="Target" /></span>
               </div>
-              {mix.map((m, i) => {
-                const ratio = value ? m.value / value : 0;
-                return (
-                  <div className="market" key={m.name}>
-                    <div>
-                      {m.name}
-                      <div className="meter">
-                        <div style={{ width: 100 * ratio + "%" }} />
-                      </div>
-                    </div>
-                    <span>{pct(ratio)}</span>
-                    <span>
-                      {targets && i < names.length ? pct((targets[i] ?? 0) / 100) : "—"}
-                    </span>
-                  </div>
-                );
-              })}
+              {mix.map((market, i) => (
+                <MarketRow key={market.name} market={market} index={i} rows={rows}
+                  mix={effective} total={value} target={targets && i < names.length ? targets[i] ?? 0 : null} />
+              ))}
               {!targets && (
                 <small>Save your targets in Planner to compare.</small>
               )}
@@ -1014,7 +1002,7 @@ function Portfolio({ user }) {
                           ]),
                       "",
                     ].map((n) => (
-                      <th key={n}>{n}</th>
+                      <th key={n}>{n}{page === 3 && labels.includes(n) && <Help topic={n} />}</th>
                     ))}
                   </tr>
                 </thead>
@@ -1023,7 +1011,7 @@ function Portfolio({ user }) {
                     {grouped && (
                       <tr className="holdingGroup">
                         <th scope="rowgroup" colSpan={5}>
-                          {section.name} · {section.members.length}
+                          {section.name} · {section.members.length}<Help topic={section.name} />
                         </th>
                         <th>
                           {cash(section.value)}

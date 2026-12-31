@@ -1,3 +1,4 @@
+import { Help } from "./Help";
 import { calendarYears, yearly } from "./yearly.mjs";
 
 function Rate({ value, range }) {
@@ -17,7 +18,7 @@ export default function Yearly({ history, trades, today, rows }) {
       {!years.length ? <small>Tracking starts 1 January 2027, Sydney time.</small> : rows ? (
         <>
           <table>
-            <thead><tr><th>Investment</th>{years.map(y => <th key={y}>{label(y)}</th>)}<th>Price CAGR</th></tr></thead>
+            <thead><tr><th>Investment</th>{years.map(y => <th key={y}>{label(y)}</th>)}<th>Price CAGR<Help topic="Price CAGR" /></th></tr></thead>
             <tbody>{rows.map(({id}) => {
               const results = yearly(history, [], today, id);
               return <tr key={id}><th scope="row">{id}</th>
@@ -31,7 +32,7 @@ export default function Yearly({ history, trades, today, rows }) {
       ) : (
         <>
           <table>
-            <thead><tr><th>Year</th><th>Snapshot dates</th><th>Annual return</th><th>XIRR</th><th>CAGR since start</th></tr></thead>
+            <thead><tr><th>Year</th><th>Snapshot dates</th><th>Annual return</th><th>XIRR<Help topic="XIRR" /></th><th>CAGR since start<Help topic="CAGR since start" /></th></tr></thead>
             <tbody>{yearly(history, trades, today).map(r => (
               <tr key={r.year}><th scope="row">{label(r.year)}</th>
                 <td>{r.to ? r.from + " – " + r.to : "—"}</td>

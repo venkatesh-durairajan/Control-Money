@@ -1,3 +1,4 @@
+import { Help, Indicator } from "./Help";
 import { day } from "./history.mjs";
 import Contributions from "./Contributions";
 import { schedule } from "./contributions.mjs";
@@ -297,7 +298,7 @@ export default function Planner({ automatic, rows, data, save, db, busy, cash })
         ))}
       </div>
       <section>
-        <h2>Target allocation · {sum(targets.map(Number)).toFixed(2)}%</h2>
+        <h2>Target allocation<Help topic="Target" /> · {sum(targets.map(Number)).toFixed(2)}%</h2>
         <div className="targetFields">
           {names.map((n, i) => (
             <NumberBox
@@ -379,7 +380,9 @@ export default function Planner({ automatic, rows, data, save, db, busy, cash })
             <tbody>
               {buckets.map((b) => (
                 <tr key={b.name}>
-                  <td>{b.name}</td>
+                  <td>{b.name}<Help topic={b.name} /><br />
+                    <Indicator actual={100 * b.now / value} target={b.target == null ? null : b.target * 100} />
+                  </td>
                   <td>{percent(b.now / value)}</td>
                   <td>{percent(b.target)}</td>
                   <td>

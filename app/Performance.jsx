@@ -1,3 +1,4 @@
+import { Help } from "./Help";
 import { performance } from "./returns.mjs";
 import { useState } from "react";
 import { ranges, windowed } from "./history.mjs";
@@ -68,10 +69,10 @@ export default function Performance({ history = [], missing = [], scheduled, tra
           Period return<b>{pct(result?.rate)}</b>
         </div>
         <div>
-          Value CAGR<b>{pct(result?.cagr)}</b>
+          Value CAGR<Help topic="Value CAGR" /><b>{pct(result?.cagr)}</b>
         </div>
         <div>
-          Annualised XIRR<b>{pct(result?.xirr)}</b>
+          Annualised XIRR<Help topic="XIRR" /><b>{pct(result?.xirr)}</b>
         </div>
       </div>
       {limited && <small>Some dates lack historical prices after portfolio edits. Returns use only verified dates.</small>}

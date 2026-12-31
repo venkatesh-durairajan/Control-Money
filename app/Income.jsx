@@ -1,3 +1,4 @@
+import { Help } from "./Help";
 import { firstYear, monthly, prior, within } from "./period.mjs";
 import { sum } from "./model.mjs";
 export const pretty = (d) =>
@@ -65,7 +66,7 @@ export default function Income({
           ],
         ].map(([k, v]) => (
           <section key={k}>
-            {k}
+            {k}{k.startsWith("Equity yield") && <Help topic="Dividend yield" />}
             <b>{v}</b>
           </section>
         ))}
@@ -179,7 +180,7 @@ export default function Income({
               <th>Estimated</th>
               <th>Confirmed</th>
               <th>Reinvested</th>
-              <th>Franking credits</th>
+              <th>Franking credits<Help topic="Franking credits" /></th>
             </tr>
           </thead>
           <tbody>
