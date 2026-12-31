@@ -2,7 +2,7 @@ export const names = [
   "United States",
   "Developed ex-US & AU",
   "Australia",
-  "Emerging markets",
+  "Emerging & Frontier Markets",
   "Precious metals",
 ];
 export const labels = [...names, "Unclassified"];
@@ -45,7 +45,7 @@ const reviewed = {
   SEMI: [61.29, 11.58, 0, 27.13, 0],
   DTCR: [51.47, 12.24, 8.16, 28.13, 0],
   WIRE: [9.91, 61.12, 12.74, 16.23, 0],
-  URNM: [14.77, 42.55, 11.90, 2.34, 0],
+  URNM: [14.77, 42.55, 11.90, 14.22, 0],
 };
 
 export function regionalReview(data) {
@@ -63,4 +63,14 @@ export function regionalReview(data) {
     changes,
     updated: { ...data, assets, plan: { ...data.plan, mix: { ...data.plan?.mix, ...changes } } },
   };
+}
+
+// Upgrade only the exact previous review. Later manual edits take precedence.
+export function includeFrontier(data) {
+  const plan = data.plan;
+  if (plan?.includesFrontier || !plan?.mix?.URNM) return data;
+  const previous = [14.77, 42.55, 11.90, 2.34, 0];
+  const matches = previous.every((n, i) => plan.mix.URNM[i] === n);
+  const mix = matches ? { ...plan.mix, URNM: [...reviewed.URNM] } : plan.mix;
+  return { ...data, plan: { ...plan, mix, includesFrontier: true } };
 }

@@ -11,7 +11,7 @@ const markets = [
   "United States|US|USA",
   "Canada|New Zealand|Denmark|Spain|Singapore|United Kingdom|Britain|Sweden|Italy|Belgium|France|Japan|Finland|Ireland|Switzerland|Hong Kong|Netherlands|Portugal|Norway|Germany|Austria|Israel|CA|NZ|DK|ES|SG|GB|SE|IT|BE|FR|JP|FI|IE|CH|HK|NL|PT|NO|DE|AT|IL",
   "Australia|AU",
-  "Taiwan|South Korea|India|China|Poland|Chile|Turkey|Saudi Arabia|Indonesia|Kuwait|Peru|Philippines|Qatar|Egypt|United Arab Emirates|Brazil|Hungary|Czech Republic|South Africa|Colombia|Greece|Thailand|Malaysia|Mexico|TR|SA|ID|KW|PL|PE|PH|QA|CL|EG|AE|BR|TW|HU|CZ|ZA|CO|GR|TH|IN|MY|KR|CN|MX",
+  "Kazakhstan|KZ|Taiwan|South Korea|India|China|Poland|Chile|Turkey|Saudi Arabia|Indonesia|Kuwait|Peru|Philippines|Qatar|Egypt|United Arab Emirates|Brazil|Hungary|Czech Republic|South Africa|Colombia|Greece|Thailand|Malaysia|Mexico|TR|SA|ID|KW|PL|PE|PH|QA|CL|EG|AE|BR|TW|HU|CZ|ZA|CO|GR|TH|IN|MY|KR|CN|MX",
 ].map(group => new Set(group.toUpperCase().split("|")));
 
 export function parseRegions(id, text) {

@@ -258,7 +258,7 @@ export default function Planner({ automatic, rows, data, save, db, busy, cash })
         {funds.map((id, i) => (
           <section key={id}>
             <h2>
-              {id} · {i ? "Emerging markets" : "Developed ex-US & AU"}
+              {id} · {i ? names[3] : names[1]}
             </h2>
             <div className="pair">
               <NumberBox

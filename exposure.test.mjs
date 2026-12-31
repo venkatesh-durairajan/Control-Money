@@ -47,7 +47,7 @@ test("BEMG regional split contributes only the value of owned units", () => {
   }
 });
 
-import { regionalReview, breakdown } from "./app/exposure.mjs";
+import { includeFrontier, regionalReview, breakdown } from "./app/exposure.mjs";
 test("dated review updates five ETF splits once and preserves unrelated portfolio data", () => {
   const assets = "ASIA SEMI DTCR WIRE URNM NDQ EXUS".split(" ").map(id => ({id, units: 2, autoRegions: true}));
   const plan = {monthly: [1500,500], mix: {NDQ:[97.27,2.12,0,0.61,0]}};
@@ -56,7 +56,7 @@ test("dated review updates five ETF splits once and preserves unrelated portfoli
   assert.deepEqual(Object.keys(changes), ["ASIA","SEMI","DTCR","WIRE","URNM"]);
   for (const a of updated.assets.slice(0,5)) {
     assert.equal(a.autoRegions, false);
-    assert.equal(breakdown(a, updated.plan.mix)[5].toFixed(2), a.id === "URNM" ? "28.44" : "0.00");
+    assert.equal(breakdown(a, updated.plan.mix)[5].toFixed(2), a.id === "URNM" ? "16.56" : "0.00");
   }
   assert.deepEqual(updated.assets.slice(5), assets.slice(5));
   assert.deepEqual(updated.plan.mix.NDQ,plan.mix.NDQ);
@@ -64,4 +64,16 @@ test("dated review updates five ETF splits once and preserves unrelated portfoli
   assert.deepEqual(regionalReview(updated).changes,{});
   assert.deepEqual(regionalReview({...original,assets:[]}).changes,{});
   assert.equal(original.assets[0].autoRegions,true);
+});
+
+test("merge the previous URNM review once without changing targets or custom weights", () => {
+  const original = {plan:{targets:[55,20,10,10,5],mix:{URNM:[14.77,42.55,11.9,2.34,0]}}};
+  const next = includeFrontier(original);
+  assert.equal(next.plan.mix.URNM[3],14.22);
+  assert.equal(next.plan.targets,original.plan.targets);
+  assert.equal(original.plan.mix.URNM[3],2.34);
+  next.plan.mix.URNM[3] = 2.34;
+  assert.equal(includeFrontier(next),next);
+  original.plan.mix.URNM[3] = 5;
+  assert.equal(includeFrontier(original).plan.mix.URNM[3],5);
 });

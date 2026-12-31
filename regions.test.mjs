@@ -19,3 +19,8 @@ test("issuer data can be enabled without losing manual weights", () => {
   assert.deepEqual(automaticMix([{...a,autoRegions:true}],saved,regions).SEMI,[60,40,0,0,0]);
   assert.equal(saved.SEMI[0],100);
 });
+
+test("Kazakhstan joins emerging exposure and physical uranium remains separate", () => {
+  const csv = 'Fund ASX Code,URNM\nDate,2026-12-30\nTicker,Name,Asset Class,Country,Weight (%)\nA,One,Equities,Kazakhstan,11.88\nB,Two,Equities,China,2.34\nC,Trust,Equities,,16.56\nD,Other,Equities,Canada,69.22';
+  assert.deepEqual(parseRegions("URNM",csv).weights,[0,69.22,0,14.22,0]);
+});

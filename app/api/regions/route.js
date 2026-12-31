@@ -11,7 +11,7 @@ const load = unstable_cache(async id => {
   const result = parseRegions(id, await response.text());
   if (result.date < baseline[id].date) throw Error("Stale issuer data");
   return result;
-}, ["regions-v1"], { revalidate: 30 * 86400 });
+}, ["regions-v2"], { revalidate: 30 * 86400 });
 
 export async function GET() {
   const entries = await Promise.all(Object.keys(issuers).map(async id => {

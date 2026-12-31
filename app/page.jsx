@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@supabase/supabase-js";
 import baseline from "./regions.json";
-import { regionalReview, automaticMix, weights, names, labels, breakdown, tracked } from "./exposure.mjs";
+import { includeFrontier, regionalReview, automaticMix, weights, names, labels, breakdown, tracked } from "./exposure.mjs";
 import { validWeights, funds } from "./plan.mjs";
 import { positions, summary, sum, workbook } from "./model.mjs";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -288,7 +288,7 @@ function Portfolio({ user }) {
         const d = JSON.parse(localStorage.getItem("portfolio") || "null");
         if (d) {
           positions(d);
-          set(d);
+          set(includeFrontier(d));
         }
         start(true);
       } catch {
@@ -320,7 +320,7 @@ function Portfolio({ user }) {
         .then(({ data, error }) => {
           if (error) return say(error.message);
           saved.current = data?.payload || null;
-          set(saved.current || empty);
+          set(includeFrontier(saved.current || empty));
           start(true);
         });
   }, [user]);
@@ -333,7 +333,7 @@ function Portfolio({ user }) {
         d = await persist(db, user, saved.current, d);
         saved.current = d;
       } else localStorage.setItem("portfolio", JSON.stringify(d));
-      set(d);
+      set(includeFrontier(d));
       open(null);
       say(note);
       return true;
@@ -414,7 +414,7 @@ function Portfolio({ user }) {
         auto,
       );
       saved.current = stored;
-      set(view);
+      set(includeFrontier(view));
       setQuotes(conflict ? {} : q);
       if (conflict)
         return say("Latest portfolio loaded. Refresh again for new prices.");
@@ -921,7 +921,7 @@ function Portfolio({ user }) {
                     .map((weight, i) => weight > 0.000001 ? labels[i] + " " + weight.toFixed(2) + "%" : null)
                     .filter(Boolean).join(" · ")}</p>
                 ))}
-                {review.changes.URNM && <p>URNM leaves physical uranium, Kazakhstan and cash unclassified. Planner may hide timing estimates while exposure is unclassified.</p>}
+                {review.changes.URNM && <p>URNM includes Kazakhstan in Emerging &amp; Frontier Markets. Physical uranium and cash remain unclassified. Planner may hide timing estimates while exposure is unclassified.</p>}
                 <button className="primary" disabled={busy}
                   onClick={() => save(review.updated, "Manual ETF weights saved.", false)}>
                   Apply reviewed weights
