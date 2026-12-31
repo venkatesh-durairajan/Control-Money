@@ -29,7 +29,8 @@ import {
   LogOut,
 } from "lucide-react";
 import { createClient } from "@supabase/supabase-js";
-import { weights, names, labels, breakdown, tracked } from "./exposure.mjs";
+import baseline from "./regions.json";
+import { automaticMix, weights, names, labels, breakdown, tracked } from "./exposure.mjs";
 import { validWeights, funds } from "./plan.mjs";
 import { positions, summary, sum, workbook } from "./model.mjs";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -272,6 +273,16 @@ function Portfolio({ user }) {
     [edit, open] = useState(null),
     [msg, say] = useState(""),
     [busy, wait] = useState(false);
+  const [regions, setRegions] = useState(baseline);
+  useEffect(() => {
+    if (!ready) return;
+    const update = () => fetch("/api/regions").then(r => {
+      if (r.ok) return r.json().then(setRegions);
+    }).catch(() => {});
+    update();
+    const timer = setInterval(update, 86400000);
+    return () => clearInterval(timer);
+  }, [ready]);
   const file = useRef(),
     saved = useRef(null);
   useEffect(() => {
@@ -506,7 +517,7 @@ function Portfolio({ user }) {
         note = a.id + " added. Buy saved in Transactions.";
       }
       const split = names.map((k) => +x[k]);
-      if (a.type !== "Metal" && (edit.id || sum(split) > 0)) {
+      if (a.type !== "Metal" && !automatic[a.id] && (edit.id || sum(split) > 0)) {
         if (
           sum(split) > 100.000001 ||
           (funds.includes(a.id) && !validWeights(split))
@@ -514,6 +525,7 @@ function Portfolio({ user }) {
           return alert(
             "Weights cannot exceed 100%. EXUS and BEMG need a full 100% split.",
           );
+        a.autoRegions = false;
         d.plan = { ...d.plan, mix: { ...d.plan?.mix, [a.id]: split } };
       }
       if (!old && db && (!a.price || a.type !== "Metal")) {
@@ -541,8 +553,10 @@ function Portfolio({ user }) {
     }
     await save(d, note);
   }
+  const automatic = automaticMix(data.assets, data.plan?.mix, regions);
+  const effective = { ...data.plan?.mix, ...automatic };
   const rows = positions(data),
-    { value, cost, gain, mix } = summary(rows, data.plan?.mix);
+    { value, cost, gain, mix } = summary(rows, effective);
   const { sorted, owned, watch } = tracked(rows);
   const targets = validWeights(data.plan?.targets || [])
     ? data.plan.targets
@@ -891,7 +905,7 @@ function Portfolio({ user }) {
         ) : page === 7 ? (
           <Reports data={{ ...data, history }} cash={cash} />
         ) : page === 6 ? (
-          <Planner
+          <Planner automatic={automatic}
             key={JSON.stringify(data.plan?.mix)}
             {...{ rows, data, save, db, busy, cash }}
           />
@@ -909,6 +923,7 @@ function Portfolio({ user }) {
                     ? "Regional weights (%)"
                     : "All holdings"}
             </h2>
+            {page === 3 && <p>Auto uses issuer country data checked monthly. Cash and unknown countries remain unclassified. Select Manual to use saved weights or edit them with the pencil.</p>}
             {page === 2 ? (
               <table>
                 <thead>
@@ -1020,6 +1035,25 @@ function Portfolio({ user }) {
                         <td>
                           <strong>{a.id}</strong>
                           <small>{a.name}</small>
+                          {page === 3 && regions[a.id] && a.type !== "Metal" && (
+                            <>
+                              <select className="holdingChoice" aria-label={"Regional weights for " + a.id}
+                                disabled={busy} value={automatic[a.id] ? "Auto" : "Manual"}
+                                onChange={e => {
+                                  const autoRegions = e.target.value === "Auto";
+                                  save({ ...data, assets: data.assets.map(item =>
+                                    item.id === a.id ? { ...item, autoRegions } : item)
+                                  }, "Regional weights updated.", false);
+                                }}>
+                                <option>Auto</option><option>Manual</option>
+                              </select>
+                              {automatic[a.id] && <small>
+                                <a href={regions[a.id].url} target="_blank" rel="noreferrer">
+                                  {a.id === "IVV" ? "iShares US underlying" : "Issuer"} · {regions[a.id].date}
+                                </a>{regions[a.id].fallback && " (saved copy)"}
+                              </small>}
+                            </>
+                          )}
                           {grouped && (
                             <select
                               className="holdingChoice"
@@ -1081,7 +1115,7 @@ function Portfolio({ user }) {
                           )}
                         </td>
                         {page === 3 ? (
-                          breakdown(a, data.plan?.mix).map((w, i) => (
+                          breakdown(a, effective).map((w, i) => (
                             <td key={labels[i]}>{pct(w / 100)}</td>
                           ))
                         ) : (
@@ -1261,8 +1295,8 @@ function Portfolio({ user }) {
                     optional
                   />
                   <small style={{ gridColumn: "1/-1" }}>
-                    Market weights apply across the dashboard. Leave new weights
-                    at zero for automatic classification. Metals are automatic.
+                    {automatic[edit.id] ? "Issuer weights active. Select Manual in Exposure to edit." :
+                      "Leave new weights at zero for automatic classification where available. Metals are automatic."}
                   </small>
                   {names.map((k, i) => (
                     <Field
@@ -1270,7 +1304,8 @@ function Portfolio({ user }) {
                       label={k + " %"}
                       max={100}
                       name={k}
-                      value={edit.id ? weights(edit, data.plan?.mix)[i] : 0}
+                      readOnly={!!automatic[edit.id]}
+                      value={edit.id ? weights(edit, effective)[i] : 0}
                     />
                   ))}
                 </>

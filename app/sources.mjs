@@ -11,7 +11,7 @@ export const sources = {
   ),
 };
 
-function fields(line) {
+export function fields(line) {
   return line
     .split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)
     .map((x) => x.trim().replace(/^"|"$/g, "").replaceAll('""', '"'));

@@ -1,0 +1,101 @@
+{
+  "IVV": {
+    "date": "2026-12-29",
+    "weights": [
+      99.74,
+      0,
+      0,
+      0,
+      0
+    ],
+    "url": "https://www.ishares.com/us/products/239726/ishares-core-s-p-500-etf/latest-holdings.csv"
+  },
+  "IOZ": {
+    "date": "2026-12-29",
+    "weights": [
+      2.28,
+      0.94,
+      96.41,
+      0,
+      0
+    ],
+    "url": "https://www.blackrock.com/au/products/251852/ishares-core-s-p-asx-200-etf/1478358644060.ajax?fileType=csv&fileName=IOZ_holdings&dataType=fund"
+  },
+  "NDQ": {
+    "date": "2026-12-30",
+    "weights": [
+      99.9,
+      0,
+      0,
+      0,
+      0
+    ],
+    "url": "https://www.betashares.com.au/files/csv/NDQ_Portfolio_Holdings.csv"
+  },
+  "ASIA": {
+    "date": "2026-12-30",
+    "weights": [
+      0,
+      1.96,
+      0,
+      97.62,
+      0
+    ],
+    "url": "https://www.betashares.com.au/files/csv/ASIA_Portfolio_Holdings.csv"
+  },
+  "EXUS": {
+    "date": "2026-12-30",
+    "weights": [
+      1.27,
+      97.84,
+      0.04,
+      0.6,
+      0
+    ],
+    "url": "https://www.betashares.com.au/files/csv/EXUS_Portfolio_Holdings.csv"
+  },
+  "BEMG": {
+    "date": "2026-12-30",
+    "weights": [
+      0,
+      0,
+      0,
+      100,
+      0
+    ],
+    "url": "https://www.betashares.com.au/files/csv/BEMG_Portfolio_Holdings.csv"
+  },
+  "URNM": {
+    "date": "2026-12-30",
+    "weights": [
+      14.77,
+      42.55,
+      11.9,
+      2.34,
+      0
+    ],
+    "url": "https://www.betashares.com.au/files/csv/URNM_Portfolio_Holdings.csv"
+  },
+  "SEMI": {
+    "date": "2026-12-30",
+    "weights": [
+      61.21,
+      11.57,
+      0,
+      27.09,
+      0
+    ],
+    "url": "https://www.globalxetfs.com.au/funds/semi/"
+  },
+  "WIRE": {
+    "date": "2026-12-30",
+    "weights": [
+      9.91,
+      61.11,
+      12.74,
+      16.23,
+      0
+    ],
+    "url": "https://www.globalxetfs.com.au/funds/wire/"
+  }
+}

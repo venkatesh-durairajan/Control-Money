@@ -151,7 +151,7 @@ function Growth({ value, monthly, cash }) {
     </section>
   );
 }
-export default function Planner({ rows, data, save, db, busy, cash }) {
+export default function Planner({ automatic, rows, data, save, db, busy, cash }) {
   const [p, set] = useState(() => ({
     monthly: [0, 0],
     targets: [0, 0, 0, 0, 0],
@@ -189,7 +189,8 @@ export default function Planner({ rows, data, save, db, busy, cash }) {
       active = false;
     };
   }, [db]);
-  const { targets, monthly, mix } = p;
+  const { targets, monthly } = p;
+  const mix = { ...p.mix, ...automatic };
   const today = day();
   const historyByMonth = schedule(data.plan, monthly.map(Number), today);
   const valid =
@@ -199,7 +200,7 @@ export default function Planner({ rows, data, save, db, busy, cash }) {
       (w) =>
         w.every((n) => Number.isFinite(n) && n >= 0) &&
         sum(w) <= 100.000001 &&
-        funds.every((id) => validWeights(weights({ id }, mix))),
+        funds.every((id) => automatic[id] || validWeights(weights({ id }, mix))),
     );
   const total = sum(monthly.map(Number));
   const priced = rows.every((r) => r.value != null);
@@ -327,13 +328,11 @@ export default function Planner({ rows, data, save, db, busy, cash }) {
         <details open={unknown > 0.005}>
           <summary>Review market splits by holding</summary>
           <small>
-            Saved splits also update Overview and Exposure. EXUS starts at 100%
-            developed outside the US and Australia, BEMG at 100% emerging. Other
-            equities use existing US and Australian weights. Allocate the rest
-            from fund factsheets. Metals are automatic.
+            Change Auto to Manual in Exposure to edit issuer weights. Saved splits also update Overview and Exposure.
           </small>
           {assets.map((a) => {
             const w = weights(a, mix);
+            if (automatic[a.id]) return <p key={a.id}>{a.id} · Auto · {sum(w).toFixed(2)}% classified</p>;
             return (
               <div key={a.id} className="split">
                 <strong>
@@ -347,7 +346,7 @@ export default function Planner({ rows, data, save, db, busy, cash }) {
                       max={100}
                       value={w[i]}
                       onChange={(v) =>
-                        set({ ...p, mix: { ...mix, [a.id]: replace(w, i, v) } })
+                        set({ ...p, mix: { ...p.mix, [a.id]: replace(w, i, v) } })
                       }
                     />
                   ))}

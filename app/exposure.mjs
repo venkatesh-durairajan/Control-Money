@@ -31,3 +31,10 @@ export function tracked(rows) {
     watch: sorted.filter((r) => !r.units).map((r) => r.id),
   };
 }
+
+export function automaticMix(assets, saved, regions) {
+  return Object.fromEntries(assets
+    .filter(a => a.type !== "Metal" && regions[a.id]?.weights &&
+      (a.autoRegions ?? !saved?.[a.id]?.some(n => n > 0)))
+    .map(a => [a.id, regions[a.id].weights]));
+}
