@@ -19,7 +19,7 @@ export function spotQuotes(json) {
 
 // Commit the reservation before contacting the provider. Even failed calls
 // consume a window, including across cold starts and concurrent deployments.
-export async function cachedMetals(sql, load) {
+async function cachedMetals(sql, load) {
   const reservation = await sql.begin(async tx => {
     await tx`select pg_advisory_xact_lock(290871, 8)`;
     await tx`create schema if not exists control_money_private`;

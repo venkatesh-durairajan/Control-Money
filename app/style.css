@@ -151,24 +151,23 @@ form {
   justify-content: space-around;
   gap: 24px;
 }
-.ring,
-.ring strong {
-  display: grid;
-  place-content: center;
-  text-align: center;
-  border-radius: 50%;
-  aspect-ratio: 1;
-}
 .ring {
+  aspect-ratio: 1;
   position: relative;
   width: 54%;
-  max-width: 294px; container-type: inline-size;
+  max-width: 294px;
+  container-type: inline-size;
 }
 .ring strong {
   position: absolute;
   inset: 26%;
-  background: white;
-  font-size: 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  gap: 5px;
+  font-size: 6.4cqi;
+  letter-spacing: -.04em;
 }
 .ring svg {
   position: absolute;
@@ -179,10 +178,6 @@ form {
 }
 .mix > div + div {
   flex: 1;
-}
-.key {
-  font-size: 13px;
-  margin: 10px 0;
 }
 .key span {
   margin-left: auto;
@@ -298,6 +293,7 @@ input[hidden] {
     font-size: 12px;
   }
   .mix {
+    gap: 12px;
     flex-direction: column;
   }
   .mix > div + div {
@@ -305,9 +301,6 @@ input[hidden] {
   }
   .ring {
     width: 100%;
-  }
-  .mix {
-    gap: 12px;
   }
   header strong {
     font-size: 17px;
@@ -588,9 +581,6 @@ td .award {
   background: #12725b;
   border-radius: 6px;
 }
-.mix .key {
-  overflow-wrap: anywhere;
-}
 .mix .key i {
   flex-shrink: 0;
 }
@@ -636,7 +626,10 @@ select.holdingChoice {
   width: 100%;
   justify-content: flex-start;
   border: none;
-  padding: 6px;
+  padding: 5px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
   margin: 1px 0;
   font-weight: 400;
 }
@@ -773,8 +766,6 @@ header .accountLink {
 .mixTitle div { padding: 3px; background: #edf4f1; border-radius: 10px; }
 .mixTitle button { padding: 8px 10px; font-size: 12px; border: none; background: transparent; color: #365750; }
 .mixTitle button[aria-pressed=true] { background: #135f52; color: white; border-radius: 7px; }
-.ring strong { display: flex; flex-direction: column; justify-content: center; gap: 5px; font-size: 6.4cqi; letter-spacing: -.04em; }
 .ring strong small { margin: 0; font-size: clamp(11px,4.6cqi,14px); overflow-wrap: anywhere; }
 .ring strong b { overflow-wrap: anywhere; }
 .ring g { transition: opacity .15s; }
-.mix button.key { padding: 5px; font-variant-numeric: tabular-nums; }
