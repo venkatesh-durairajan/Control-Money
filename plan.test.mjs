@@ -45,3 +45,21 @@ test("December start rolls to January", () => {
   const first = monthAfter("2026-12-25", 1);
   assert.equal(first, "2027-01");
 });
+
+test("current and projected percentages reconcile including issuer cash and unknown countries", () => {
+  const targets = [55, 20, 10, 10, 5];
+  const mix = { EXUS: [1.27, 97.84, 0.04, 0.6, 0], BEMG: [0, 0, 0, 100, 0] };
+  for (const value of [0, 1000]) {
+    const plan = allocation([{ id: "EXUS", value }], targets, mix, [1500, 700]);
+    const last = plan.buckets.at(-1);
+    assert.equal(last.name, "Unclassified");
+    assert.equal(last.target, null);
+    const close = (a,b) => assert.ok(Math.abs(a-b) < 1e-9);
+    close(last.now, value * 0.0025);
+    close(last.flow, 3.75);
+    close(last.after, (value * 0.0025 + 3.75) / (value + 2200));
+    for (const [key, expected] of [["now",value],["flow",2200],["after",1]]) {
+      close(plan.buckets.reduce((n,b) => n + b[key], 0), expected);
+    }
+  }
+});

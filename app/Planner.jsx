@@ -309,8 +309,7 @@ export default function Planner({ automatic, rows, data, save, db, busy, cash })
         </div>
         {!valid && (
           <p>
-            Enter both contributions and targets totalling 100%. EXUS and BEMG
-            must each total 100%, other holdings at most 100%.
+            Enter both contributions and targets totalling 100%. Manual EXUS and BEMG splits must each total 100%. Other holdings can total up to 100%.
           </p>
         )}
         {!priced && (
@@ -382,7 +381,7 @@ export default function Planner({ automatic, rows, data, save, db, busy, cash })
                   <td>{percent(b.now / value)}</td>
                   <td>{percent(b.target)}</td>
                   <td>
-                    {full
+                    {full && b.target != null
                       ? Math.abs(b.gap) < 0.005
                         ? "On target"
                         : cash(Math.abs(b.gap)) +
@@ -390,7 +389,7 @@ export default function Planner({ automatic, rows, data, save, db, busy, cash })
                       : "—"}
                   </td>
                   <td>{cash(b.flow)}</td>
-                  <td>{full ? cash(b.split) : "—"}</td>
+                  <td>{full && b.target != null ? cash(b.split) : "—"}</td>
                   <td>{percent(b.after)}</td>
                 </tr>
               ))}

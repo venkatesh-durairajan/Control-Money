@@ -64,6 +64,17 @@ export function allocation(rows, targets, overrides, spent) {
         break;
       }
     }
+  // Keep the residual visible without assigning it a target or redistributing it.
+  const unknownFlow = Math.max(0, total - sum(buckets.map(b => b.flow)));
+  if (unknown > 1e-8 || unknownFlow > 1e-8) {
+    buckets.push({
+      name: "Unclassified",
+      now: unknown,
+      flow: unknownFlow,
+      after: (unknown + unknownFlow) / (value + total),
+      target: null,
+    });
+  }
   return { buckets, unknown, value, full, months };
 }
 export function growth(value, monthly, rate, years) {
