@@ -1036,7 +1036,7 @@ function Portfolio({ user }) {
                           <strong>{a.id}</strong>
                           <small>{a.name}</small>
                           {page === 3 && regions[a.id] && a.type !== "Metal" && (
-                            <>
+                            <div className="regionControls">
                               <select className="holdingChoice" aria-label={"Regional weights for " + a.id}
                                 disabled={busy} value={automatic[a.id] ? "Auto" : "Manual"}
                                 onChange={e => {
@@ -1052,7 +1052,7 @@ function Portfolio({ user }) {
                                   {a.id === "IVV" ? "iShares US underlying" : "Issuer"} · {regions[a.id].date}
                                 </a>{regions[a.id].fallback && " (saved copy)"}
                               </small>}
-                            </>
+                            </div>
                           )}
                           {grouped && (
                             <select

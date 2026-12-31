@@ -35,3 +35,14 @@ test("planner matches dashboard after an edited fund split", () => {
   assert.deepEqual(values, [60, 2, 0, 18, 0, 0]);
   assert.deepEqual(plan.buckets.map(b => b.now), values.slice(0, 5));
 });
+
+test("BEMG regional split contributes only the value of owned units", () => {
+  for (const units of [0, 2.5]) {
+    const rows = positions({
+      assets: [{ id: "BEMG", units, price: 40, cost: 0, weights: [] }],
+      trades: [],
+    });
+    const { mix } = summary(rows, { BEMG: [0, 0, 0, 100, 0] });
+    assert.equal(mix[3].value, units * 40);
+  }
+});
