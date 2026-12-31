@@ -18,7 +18,7 @@ test("missing cost does not inflate gains and missing quote stays unknown", () =
   assert.equal(r[2].value, null);
   const s = summary(r);
   assert.deepEqual(
-    [s.value, s.gain, s.cost, s.mix[5].value],
+    [s.value, s.gain, s.cost, s.mix.at(-1).value],
     [100, 20, 30, 50],
   );
 });

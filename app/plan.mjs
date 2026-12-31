@@ -2,7 +2,7 @@ import { sum } from "./model.mjs";
 import { names, weights } from "./exposure.mjs";
 export const funds = ["EXUS", "BEMG"];
 export const validWeights = (w) =>
-  w.length === 5 &&
+  (w.length === 5 || w.length === names.length) &&
   w.every((x) => Number.isFinite(x) && x >= 0) &&
   Math.abs(sum(w) - 100) < 1e-6;
 export function preset(hash) {
@@ -30,7 +30,7 @@ export function allocation(rows, targets, overrides, spent) {
     const flow = sum(
       funds.map((id, j) => (spent[j] * weights({ id }, overrides)[i]) / 100),
     );
-    const target = targets[i] / 100;
+    const target = (targets[i] ?? 0) / 100;
     return {
       name,
       now,

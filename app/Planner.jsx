@@ -1,7 +1,7 @@
 import { day } from "./history.mjs";
 import Contributions from "./Contributions";
 import { schedule } from "./contributions.mjs";
-import { names, weights } from "./exposure.mjs";
+import { names, weights, withCommodities } from "./exposure.mjs";
 const prettyMonth = (m) =>
   new Date(m + "-01").toLocaleDateString("en-AU", {
     month: "long",
@@ -189,7 +189,8 @@ export default function Planner({ automatic, rows, data, save, db, busy, cash })
       active = false;
     };
   }, [db]);
-  const { targets, monthly } = p;
+  const { monthly } = p;
+  const targets = withCommodities(p.targets);
   const mix = { ...p.mix, ...automatic };
   const today = day();
   const historyByMonth = schedule(data.plan, monthly.map(Number), today);

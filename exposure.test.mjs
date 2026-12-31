@@ -32,8 +32,8 @@ test("planner matches dashboard after an edited fund split", () => {
   const mix = { BEMG: [0, 10, 0, 90, 0] };
   const plan = allocation(rows, [55, 20, 10, 10, 5], mix, [0, 0]);
   const values = summary(rows, mix).mix.map(m => m.value);
-  assert.deepEqual(values, [60, 2, 0, 18, 0, 0]);
-  assert.deepEqual(plan.buckets.map(b => b.now), values.slice(0, 5));
+  assert.deepEqual(values, [60, 2, 0, 18, 0, 0, 0]);
+  assert.deepEqual(plan.buckets.map(b => b.now), values.slice(0, 6));
 });
 
 test("BEMG regional split contributes only the value of owned units", () => {
@@ -47,7 +47,7 @@ test("BEMG regional split contributes only the value of owned units", () => {
   }
 });
 
-import { includeFrontier, regionalReview, breakdown } from "./app/exposure.mjs";
+import { upgradeExposure, regionalReview, breakdown } from "./app/exposure.mjs";
 test("dated review updates five ETF splits once and preserves unrelated portfolio data", () => {
   const assets = "ASIA SEMI DTCR WIRE URNM NDQ EXUS".split(" ").map(id => ({id, units: 2, autoRegions: true}));
   const plan = {monthly: [1500,500], mix: {NDQ:[97.27,2.12,0,0.61,0]}};
@@ -56,7 +56,7 @@ test("dated review updates five ETF splits once and preserves unrelated portfoli
   assert.deepEqual(Object.keys(changes), ["ASIA","SEMI","DTCR","WIRE","URNM"]);
   for (const a of updated.assets.slice(0,5)) {
     assert.equal(a.autoRegions, false);
-    assert.equal(breakdown(a, updated.plan.mix)[5].toFixed(2), a.id === "URNM" ? "16.56" : "0.00");
+    assert.equal(breakdown(a, updated.plan.mix).at(-1).toFixed(2), a.id === "URNM" ? "0.04" : "0.00");
   }
   assert.deepEqual(updated.assets.slice(5), assets.slice(5));
   assert.deepEqual(updated.plan.mix.NDQ,plan.mix.NDQ);
@@ -68,12 +68,25 @@ test("dated review updates five ETF splits once and preserves unrelated portfoli
 
 test("merge the previous URNM review once without changing targets or custom weights", () => {
   const original = {plan:{targets:[55,20,10,10,5],mix:{URNM:[14.77,42.55,11.9,2.34,0]}}};
-  const next = includeFrontier(original);
+  const next = upgradeExposure(original);
   assert.equal(next.plan.mix.URNM[3],14.22);
+  assert.equal(next.plan.mix.URNM[5],16.52);
   assert.equal(next.plan.targets,original.plan.targets);
   assert.equal(original.plan.mix.URNM[3],2.34);
   next.plan.mix.URNM[3] = 2.34;
-  assert.equal(includeFrontier(next),next);
+  assert.equal(upgradeExposure(next),next);
   original.plan.mix.URNM[3] = 5;
-  assert.equal(includeFrontier(original).plan.mix.URNM[3],5);
+  assert.equal(upgradeExposure(original).plan.mix.URNM[3],5);
+});
+
+test("reviewed physical uranium stays separate from gold, with only cash unclassified", () => {
+  const data = upgradeExposure({plan:{includesFrontier:true,mix:{URNM:[14.77,42.55,11.9,14.22,0]}}});
+  const rows = [{id:"URNM",value:10000},{id:"GOLD",type:"Metal",value:500}];
+  const expected = [1477,4255,1190,1422,500,1652,4];
+  const mix = summary(rows,data.plan.mix).mix;
+  const plan = allocation(rows,[55,20,10,10,5],data.plan.mix,[1500,500]);
+  assert.deepEqual(mix.map(b=>Math.round(b.value)),expected);
+  assert.deepEqual(plan.buckets.map(b=>Math.round(b.now)),expected);
+  assert.equal(plan.buckets[5].target,0);
+  assert.equal(plan.buckets[5].after,1652/12500);
 });

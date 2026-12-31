@@ -15,12 +15,13 @@ const markets = [
 ].map(group => new Set(group.toUpperCase().split("|")));
 
 export function parseRegions(id, text) {
-  const split = [0, 0, 0, 0, 0];
+  const split = [0, 0, 0, 0, 0, 0];
   let total = 0, date;
-  function add(country, weight, equity = true) {
+  function add(country, weight, equity = true, uranium = false) {
     if (!Number.isFinite(weight)) throw Error("Invalid weight");
     if (weight <= 0) return;
     total += weight;
+    if (uranium) { split[5] += weight; return; }
     const index = markets.findIndex(set => set.has(country?.trim().toUpperCase()));
     if (equity && index >= 0) split[index] += weight;
   }
@@ -44,7 +45,8 @@ export function parseRegions(id, text) {
       if (!get("Asset Class")) continue;
       if (get("Market Weight") === "-") continue;
       add(get("Country") ?? get("Location"), Number(get("Market Weight") ?? get("Weight (%)")),
-        ["Equity", "Equities"].includes(get("Asset Class")));
+        ["Equity", "Equities"].includes(get("Asset Class")),
+        id === "URNM" && get("Name")?.toUpperCase() === "SPROTT PHYSICAL URANIUM TRUST");
     }
   }
   const known = split.reduce((a,b) => a+b, 0);

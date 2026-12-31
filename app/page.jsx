@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@supabase/supabase-js";
 import baseline from "./regions.json";
-import { includeFrontier, regionalReview, automaticMix, weights, names, labels, breakdown, tracked } from "./exposure.mjs";
+import { upgradeExposure, regionalReview, automaticMix, weights, names, labels, breakdown, tracked } from "./exposure.mjs";
 import { validWeights, funds } from "./plan.mjs";
 import { positions, summary, sum, workbook } from "./model.mjs";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -288,7 +288,7 @@ function Portfolio({ user }) {
         const d = JSON.parse(localStorage.getItem("portfolio") || "null");
         if (d) {
           positions(d);
-          set(includeFrontier(d));
+          set(upgradeExposure(d));
         }
         start(true);
       } catch {
@@ -320,7 +320,7 @@ function Portfolio({ user }) {
         .then(({ data, error }) => {
           if (error) return say(error.message);
           saved.current = data?.payload || null;
-          set(includeFrontier(saved.current || empty));
+          set(upgradeExposure(saved.current || empty));
           start(true);
         });
   }, [user]);
@@ -333,7 +333,7 @@ function Portfolio({ user }) {
         d = await persist(db, user, saved.current, d);
         saved.current = d;
       } else localStorage.setItem("portfolio", JSON.stringify(d));
-      set(includeFrontier(d));
+      set(upgradeExposure(d));
       open(null);
       say(note);
       return true;
@@ -414,7 +414,7 @@ function Portfolio({ user }) {
         auto,
       );
       saved.current = stored;
-      set(includeFrontier(view));
+      set(upgradeExposure(view));
       setQuotes(conflict ? {} : q);
       if (conflict)
         return say("Latest portfolio loaded. Refresh again for new prices.");
@@ -872,7 +872,7 @@ function Portfolio({ user }) {
                     </div>
                     <span>{pct(ratio)}</span>
                     <span>
-                      {targets && i < 5 ? pct(targets[i] / 100) : "—"}
+                      {targets && i < names.length ? pct((targets[i] ?? 0) / 100) : "—"}
                     </span>
                   </div>
                 );
@@ -880,7 +880,7 @@ function Portfolio({ user }) {
               {!targets && (
                 <small>Save your targets in Planner to compare.</small>
               )}
-              {mix[5].value > 0.005 && (
+              {mix.at(-1).value > 0.005 && (
                 <small>
                   Review unclassified amounts in Exposure. Mixed funds need a
                   verified market split.
@@ -921,7 +921,7 @@ function Portfolio({ user }) {
                     .map((weight, i) => weight > 0.000001 ? labels[i] + " " + weight.toFixed(2) + "%" : null)
                     .filter(Boolean).join(" · ")}</p>
                 ))}
-                {review.changes.URNM && <p>URNM includes Kazakhstan in Emerging &amp; Frontier Markets. Physical uranium and cash remain unclassified. Planner may hide timing estimates while exposure is unclassified.</p>}
+                {review.changes.URNM && <p>URNM includes Kazakhstan in Emerging &amp; Frontier Markets. Physical uranium is in Other Commodities. Cash remains unclassified. Planner may hide timing estimates while exposure is unclassified.</p>}
                 <button className="primary" disabled={busy}
                   onClick={() => save(review.updated, "Manual ETF weights saved.", false)}>
                   Apply reviewed weights
