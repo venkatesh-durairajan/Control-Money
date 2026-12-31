@@ -4,7 +4,7 @@ import { attribution } from "./attribution.mjs";
 import Insights from "./Insights";
 import { ChartColumn } from "lucide-react";
 import { groups, groupOf, holdingGroups } from "./groups.mjs";
-import { Gate } from "./Security";
+import { Gate, Security } from "./Security";
 import Reports from "./Reports";
 import { FileText } from "lucide-react";
 import Planner from "./Planner";
@@ -641,7 +641,7 @@ function Portfolio({ user }) {
             );
           })}
         </nav>
-        <small>{user ? "Private account" : "This browser only"} · AUD</small>
+        {user ? <Security db={db} /> : <small>This browser only · AUD</small>}
         {user && (
           <button
             aria-label="Sign out"

@@ -747,3 +747,20 @@ select.holdingChoice {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+header .accountLink {
+  color: #c2d7ce;
+  font-weight: 400;
+  padding: 6px;
+}
+.securityDialog {
+  width: min(420px, 92vw);
+  padding: 24px;
+  border: 0;
+  border-radius: 16px;
+  color: #102f2e;
+  white-space: normal;
+}
+.securityDialog::backdrop { background: #102f2e88; }
+.securityDialog button { border: 1px solid #dce5df; margin-top: 12px; }
+.securityDialog img { display: block; margin: 16px auto; }
