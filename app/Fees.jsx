@@ -34,6 +34,6 @@ export default function Fees({ rows, cash }) {
         </tbody>;
       })}
     </table>
-    <p>Issuer defaults checked 2 Jan 2027. Market Index rates are saved at lookup and may lag issuer changes. Rates include costs where the issuer combines them with management fees. Edit a holding to override its rate. Clear the field to use the published default.</p>
+    <p>Issuer defaults checked 2 Jan 2027. Market Index rates may use a saved directory copy from 2 Jan 2027 and can lag issuer changes. Rates include costs where the issuer combines them with management fees. Edit a holding to override its rate. Clear the field to use the published default.</p>
   </section>;
 }

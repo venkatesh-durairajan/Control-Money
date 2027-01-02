@@ -1308,7 +1308,7 @@ function Portfolio({ user }) {
                   )}
                   {feeId && <small role="status">
                     {!feeResult ? "Looking up " + feeId + "…" : suggestedFee
-                      ? (feeResult.rate == null ? "Saved" : "Automatic") + " Market Index rate for " + feeId + " · " + suggestedFee.rate + "%. Leave blank to use it."
+                      ? (feeResult.rate == null ? "Saved" : "Automatic") + " Market Index rate for " + feeId + " · " + suggestedFee.rate + "%. Leave blank to use it. May use the 2 Jan 2027 directory copy."
                       : "No rate available for " + feeId + ". Enter a fee manually or leave it unknown."}
                   </small>}
                   <label>

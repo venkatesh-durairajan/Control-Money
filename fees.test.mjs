@@ -56,3 +56,12 @@ test("manual and issuer rates take priority over directory rates", () => {
   assert.equal(estimate("IVV").annual,4);
   assert.equal(estimate("VAS",{directoryFee:-1}).average,null);
 });
+
+import snapshot from "./app/directory.json" with { type: "json" };
+test("saved directory covers VAS and contains only valid percentage rates", () => {
+  assert.equal(snapshot.rates.VAS, 0.07);
+  for (const [id, rate] of Object.entries(snapshot.rates)) {
+    assert.match(id,/^[A-Z0-9-]{1,14}$/);
+    assert.ok(Number.isFinite(rate) && rate >= 0 && rate <= 100);
+  }
+});
