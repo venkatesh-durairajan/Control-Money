@@ -143,3 +143,26 @@ export async function workbook(file, read) {
   if (!assets.length) throw Error("No holdings in workbook");
   return { assets, trades };
 }
+
+// A new purchase creates both a zero-opening asset and a Buy in one save.
+export function holdingRemoval(data, id) {
+  const asset = data.assets.find(a => a.id === id);
+  if (!asset) return { blocked: "Holding no longer exists. Reload the portfolio." };
+  const linked = data.trades.filter(t => t.id === id);
+  if (linked.some(t => t.action === "DRP") || data.upcoming?.some(t => t.id === id))
+    return { blocked: "Review linked statements or planned payments for " + id + " in Dividends before removing this holding." };
+  const buy = linked[0];
+  if (linked.length && (linked.length !== 1 || buy.action !== "Buy" || asset.units !== 0))
+    return { blocked: "Review " + id + " in Transactions first. Remove linked trades only if entered by mistake. For a sale, record a Sell." };
+  const next = {
+    ...data,
+    assets: data.assets.filter(a => a.id !== id),
+    trades: data.trades.filter(t => t.id !== id),
+  };
+  if (data.plan?.mix && Object.hasOwn(data.plan.mix, id)) {
+    const mix = { ...data.plan.mix };
+    delete mix[id];
+    next.plan = { ...data.plan, mix };
+  }
+  return { next, buy };
+}

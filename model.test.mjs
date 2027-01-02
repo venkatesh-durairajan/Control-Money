@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { positions, summary } from "./app/model.mjs";
+import { holdingRemoval, positions, summary } from "./app/model.mjs";
 const a = { id: "TEST", units: 5, cost: 30, price: 10, weights: [50] };
 const trade = {
   date: "2026-01-01",
@@ -47,4 +47,31 @@ test("blank workbook cost stays unknown", async () => {
     sheet === "Holdings" ? [[], [], [], [], ["TEST","Demo","ETF",50,5,0,0,5,10,null]] : []
   );
   assert.equal(positions(d)[0].gain, null);
+});
+
+test("undo a new purchase without changing other holdings, trades or prior history", () => {
+  const data = {
+    assets: [a, { ...a, id: "VAS", units: 0, cost: 0 }],
+    trades: [trade, { ...trade, id: "VAS", units: 10, price: 100 }],
+    plan: { mix: { VAS: [0], TEST: [50] } }, history: [{ date: "2026-01-01" }],
+  };
+  const { next, buy } = holdingRemoval(data, "VAS");
+  assert.equal(buy.units, 10);
+  assert.deepEqual(next.trades, [trade]);
+  assert.deepEqual(next.assets, [a]);
+  assert.deepEqual(next.history, data.history);
+  assert.deepEqual(next.plan.mix, { TEST: [50] });
+  assert.equal(positions(next)[0].units, 6);
+  assert.equal(data.trades.length, 2);
+  assert.deepEqual(data.plan.mix.VAS, [0]);
+});
+
+test("protect linked history while allowing a standalone holding to be removed", () => {
+  const data = { assets: [{ ...a, units: 0 }], trades: [] };
+  assert.deepEqual(holdingRemoval(data, a.id).next.assets, []);
+  for (const extra of [
+    { trades: [trade, trade] }, { trades: [{ ...trade, action: "Sell" }] },
+    { trades: [{ ...trade, action: "DRP" }] }, { upcoming: [{ id: a.id }] },
+    { assets: [a], trades: [trade] },
+  ]) assert.ok(holdingRemoval({ ...data, ...extra }, a.id).blocked);
 });

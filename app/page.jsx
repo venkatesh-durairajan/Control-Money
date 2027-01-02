@@ -33,7 +33,7 @@ import { createClient } from "@supabase/supabase-js";
 import baseline from "./regions.json";
 import { upgradeExposure, regionalReview, automaticMix, weights, names, labels, breakdown, tracked } from "./exposure.mjs";
 import { preset, validWeights, funds } from "./plan.mjs";
-import { positions, summary, sum, workbook } from "./model.mjs";
+import { holdingRemoval, positions, summary, sum, workbook } from "./model.mjs";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 import Login from "./Login";
 const browser = typeof window !== "undefined";
@@ -600,6 +600,14 @@ function Portfolio({ user }) {
   const sections = grouped
     ? holdingGroups(list)
     : [{ name: null, members: list }];
+  function removeHolding(id) {
+    const { blocked, next, buy } = holdingRemoval(data, id);
+    if (blocked) return alert(blocked);
+    const message = buy
+      ? `Delete ${id} and its linked Buy on ${buy.date} (${buy.units} units at ${cash(buy.price)} each, brokerage ${cash(buy.fee)})?\n\nOnly do this for a mistaken entry. This cannot be undone.`
+      : `Delete ${id} and its opening balance? This cannot be undone.`;
+    if (confirm(message)) save(next, id + (buy ? " and linked Buy removed." : " removed."));
+  }
   function moveHolding(id, group) {
     const assets = data.assets.map((a) => (a.id === id ? { ...a, group } : a));
     return save({ ...data, assets }, id + " moved to " + group + ".", false);
@@ -1192,19 +1200,7 @@ function Portfolio({ user }) {
                           <button
                             aria-label={"Delete " + a.id}
                             disabled={busy}
-                            onClick={() =>
-                              confirm(
-                                "Remove " +
-                                  a.id +
-                                  "? Remove linked trades first.",
-                              ) &&
-                              save({
-                                ...data,
-                                assets: data.assets.filter(
-                                  (x) => x.id !== a.id,
-                                ),
-                              })
-                            }
+                            onClick={() => removeHolding(a.id)}
                           >
                             <Trash2 />
                           </button>
