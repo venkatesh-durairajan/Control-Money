@@ -21,7 +21,7 @@ export function issuerFee(id) {
 
 export function estimateFees(rows) {
   const funds = rows.filter(a => a.type === "ETF").map(a => {
-    const issuer = issuerFee(a.id);
+    const issuer = automaticFee(a);
     const rate = a.managementFee ?? issuer?.rate;
     const annual = rate == null || a.value == null ? null : a.value * rate / 100;
     return { ...a, issuer, rate, annual, group: groupOf(a) };
@@ -35,4 +35,28 @@ export function estimateFees(rows) {
     largest: annual ? covered[0].id : null,
     missing: funds.filter(a => a.units > 0 && a.annual == null).map(a => a.id),
   };
+}
+
+export const directoryUrl = "https://www.marketindex.com.au/asx-etfs";
+export function automaticFee(asset) {
+  const known = issuerFee(asset.id);
+  if (known) return { ...known, source: "Issuer" };
+  const rate = asset.directoryFee;
+  if (Number.isFinite(rate) && rate >= 0 && rate <= 100)
+    return { rate, url: directoryUrl, source: "Market Index" };
+  return null;
+}
+
+export async function lookupFee(id) {
+  try {
+    const response = await fetch("/api/fee?id=" + encodeURIComponent(id),
+      { signal: AbortSignal.timeout(6500) });
+    if (response.ok) {
+      const { rate } = await response.json();
+      if (Number.isFinite(rate) && rate >= 0 && rate <= 100) return rate;
+    }
+  } catch {
+    // An unavailable directory must never prevent saving the holding.
+  }
+  return null;
 }

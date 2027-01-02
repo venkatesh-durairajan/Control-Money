@@ -1,5 +1,5 @@
 "use client";
-import { issuerFee } from "./fees.mjs";
+import { automaticFee, lookupFee, issuerFee } from "./fees.mjs";
 import { Help, MarketRow } from "./Help";
 import Yearly from "./Yearly";
 import { attribution } from "./attribution.mjs";
@@ -270,6 +270,29 @@ function Portfolio({ user }) {
     [edit, open] = useState(null),
     [msg, say] = useState(""),
     [busy, wait] = useState(false);
+  const ticker = edit?.id || edit?.ticker;
+  const feeId = edit?.type === "ETF" && ticker && /^[A-Z0-9-]{1,14}$/.test(ticker)
+    && !issuerFee(ticker) ? ticker : null;
+  const feeRequest = useRef(null);
+  const [foundFee, setFoundFee] = useState(null);
+  function requestFee(id) {
+    if (feeRequest.current?.id !== id)
+      feeRequest.current = { id, pending: lookupFee(id) };
+    return feeRequest.current.pending;
+  }
+  useEffect(() => {
+    setFoundFee(null);
+    feeRequest.current = null;
+    if (!feeId) return;
+    let active = true;
+    const timer = setTimeout(async () => {
+      const rate = await requestFee(feeId);
+      if (active) setFoundFee({ id: feeId, rate });
+    }, 400);
+    return () => { active = false; clearTimeout(timer); };
+  }, [feeId]);
+  const feeResult = feeId && foundFee?.id === feeId ? foundFee : null;
+  const suggestedFee = automaticFee({ id: ticker, directoryFee: feeResult?.rate ?? edit?.directoryFee });
   const [regions, setRegions] = useState(baseline);
   useEffect(() => {
     if (!ready) return;
@@ -525,6 +548,15 @@ function Portfolio({ user }) {
           );
         a.autoRegions = false;
         d.plan = { ...d.plan, mix: { ...d.plan?.mix, [a.id]: split } };
+      }
+      a.directoryFee = null;
+      if (a.type === "ETF" && !issuerFee(a.id)) {
+        wait(true);
+        try {
+          a.directoryFee = (await requestFee(a.id)) ?? old?.directoryFee ?? null;
+        } finally {
+          wait(false);
+        }
       }
       if (!old && db && (!a.price || a.type !== "Metal")) {
         wait(true);
@@ -1271,10 +1303,14 @@ function Portfolio({ user }) {
                   {edit.type === "ETF" && (
                     <Field label="Annual management fee (%)" name="managementFee" optional
                       max="100" value={edit.managementFee}
-                      placeholder={issuerFee(edit.id || edit.ticker)
-                        ? "Issuer default " + issuerFee(edit.id || edit.ticker).rate + "%"
-                        : "Optional"} />
+                      placeholder={suggestedFee ? suggestedFee.source + " · " + suggestedFee.rate + "%"
+                        : feeId && !feeResult ? "Checking fee…" : "Optional"} />
                   )}
+                  {feeId && <small role="status">
+                    {!feeResult ? "Looking up " + feeId + "…" : suggestedFee
+                      ? (feeResult.rate == null ? "Saved" : "Automatic") + " Market Index rate for " + feeId + " · " + suggestedFee.rate + "%. Leave blank to use it."
+                      : "No rate available for " + feeId + ". Enter a fee manually or leave it unknown."}
+                  </small>}
                   <label>
                     Portfolio group
                     <select

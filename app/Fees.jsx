@@ -29,11 +29,11 @@ export default function Fees({ rows, cash }) {
             <td>{a.rate == null ? "—" : a.rate + "%"}</td>
             <td>{a.annual == null ? "—" : cash(a.annual)}</td>
             <td>{a.managementFee != null ? "Manual" : a.issuer ?
-              <a href={a.issuer.url} target="_blank" rel="noreferrer">Issuer ↗</a> : "Add rate"}</td>
+              <a href={a.issuer.url} target="_blank" rel="noreferrer">{a.issuer.source} ↗</a> : "Add rate"}</td>
           </tr>)}
         </tbody>;
       })}
     </table>
-    <p>Issuer rates checked 2 Jan 2027. Rates include costs where the issuer combines them with management fees. Edit a holding to override its rate. Clear the field to use the published default.</p>
+    <p>Issuer defaults checked 2 Jan 2027. Market Index rates are saved at lookup and may lag issuer changes. Rates include costs where the issuer combines them with management fees. Edit a holding to override its rate. Clear the field to use the published default.</p>
   </section>;
 }

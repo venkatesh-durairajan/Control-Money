@@ -34,3 +34,25 @@ test("manual fee overrides include zero and leave gains intact", () => {
   assert.equal(rows(0.3)[0].gain,1000);
   for (const rate of [-1,101,"0.2",NaN]) assert.throws(()=>rows(rate),/management fee/);
 });
+
+import { directoryRate } from "./app/feeDirectory.mjs";
+const directory = (rows) => '<table><tr><th>ASX Code</th><th>Mgmt Fee</th></tr>' +
+  rows.map(([id, rate]) => '<tr><td><a>' + id + '</a></td><td>' + rate + '</td></tr>').join('') + '</table>';
+
+test("directory matches only exact tickers and labelled percentages", () => {
+  const table = directory([["VAST","1%"],["VAS","0.07%"],["XYZ","—"],["ABC","0%"]]);
+  assert.equal(directoryRate(table,"VAS"),0.07);
+  assert.equal(directoryRate(table,"ABC"),0);
+  assert.equal(directoryRate(table,"VA"),null);
+  assert.equal(directoryRate(table,"XYZ"),null);
+  assert.equal(directoryRate(table.replace("Mgmt Fee","Yield"),"VAS"),null);
+  assert.equal(directoryRate(table + directory([["VAS","0.09%"]]),"VAS"),null);
+});
+
+test("manual and issuer rates take priority over directory rates", () => {
+  const estimate = (id, extra) => estimateFees([fund(id,10000,{directoryFee:0.07,...extra})]);
+  assert.equal(estimate("VAS").annual.toFixed(2),"7.00");
+  assert.equal(estimate("VAS",{managementFee:0}).annual,0);
+  assert.equal(estimate("IVV").annual,4);
+  assert.equal(estimate("VAS",{directoryFee:-1}).average,null);
+});
