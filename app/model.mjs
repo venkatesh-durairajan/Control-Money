@@ -3,6 +3,9 @@ export const sum = (a) => a.reduce((s, n) => s + n, 0);
 export function positions({ assets, trades }) {
   const keys = new Set();
   const rows = assets.map((a) => {
+    if (a.managementFee != null && (!Number.isFinite(a.managementFee) ||
+        a.managementFee < 0 || a.managementFee > 100))
+      throw Error("Annual management fee must be between 0% and 100%.");
     const { id, units, cost, price, weights } = a;
     if (
       !/^[A-Z0-9-]{1,14}$/.test(id) ||

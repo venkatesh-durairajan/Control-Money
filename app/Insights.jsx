@@ -1,3 +1,4 @@
+import Fees from "./Fees";
 import { Help } from "./Help";
 import Yearly from "./Yearly";
 import { useState, useEffect, useMemo } from "react";
@@ -148,6 +149,7 @@ export default function Insights({ rows, data, cash, returns }) {
           CAGR starts at the first recorded price. XIRR reflects your cash flows.
           Both annual rates require 365 days. A dash means the rate is unavailable.</small>
       </section>
+      <Fees rows={rows} cash={cash} />
       <Yearly history={data.history} today={returns.to} rows={rows} />
       <section className="table">
         <h2>Core vs Satellite</h2>

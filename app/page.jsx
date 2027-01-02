@@ -1,4 +1,5 @@
 "use client";
+import { issuerFee } from "./fees.mjs";
 import { Help, MarketRow } from "./Help";
 import Yearly from "./Yearly";
 import { attribution } from "./attribution.mjs";
@@ -490,6 +491,7 @@ function Portfolio({ user }) {
         name: x.name,
         type: x.type,
         group: x.group,
+        managementFee: x.type === "ETF" && x.managementFee ? +x.managementFee : null,
         units: buy ? 0 : +x.units,
         purchaseDate: buy ? null : x.purchaseDate || null,
         purchasePrice: buy || x.purchasePrice === "" ? null : +x.purchasePrice,
@@ -1243,6 +1245,7 @@ function Portfolio({ user }) {
                     readOnly={!!edit.id}
                     onBlur={e => suggestName(e.target)}
                     onChange={e => {
+                      open({ ...edit, ticker: e.target.value.trim().toUpperCase().replace(/\.AX$/, "") });
                       const field = e.target.form.elements.namedItem("name");
                       if (field.value === field.dataset.suggested) field.value = "";
                       delete field.dataset.suggested;
@@ -1259,12 +1262,19 @@ function Portfolio({ user }) {
                   />
                   <label>
                     Asset type
-                    <select name="type" defaultValue={edit.type}>
+                    <select name="type" defaultValue={edit.type} onChange={e => open({ ...edit, type: e.target.value })}>
                       {["ETF", "Share", "Employee Shares", "Metal"].map((x) => (
                         <option key={x}>{x}</option>
                       ))}
                     </select>
                   </label>
+                  {edit.type === "ETF" && (
+                    <Field label="Annual management fee (%)" name="managementFee" optional
+                      max="100" value={edit.managementFee}
+                      placeholder={issuerFee(edit.id || edit.ticker)
+                        ? "Issuer default " + issuerFee(edit.id || edit.ticker).rate + "%"
+                        : "Optional"} />
+                  )}
                   <label>
                     Portfolio group
                     <select
